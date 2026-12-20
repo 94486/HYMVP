@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Refined NAS / SMB server trays -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.10"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M6.1,4.2 H17.9 C19.0,4.2 19.9,5.1 19.9,6.2 V8.4 C19.9,9.5 19.0,10.4 17.9,10.4 H6.1 C5.0,10.4 4.1,9.5 4.1,8.4 V6.2 C4.1,5.1 5.0,4.2 6.1,4.2 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.10"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M6.1,13.0 H17.9 C19.0,13.0 19.9,13.9 19.9,15.0 V17.2 C19.9,18.3 19.0,19.2 17.9,19.2 H6.1 C5.0,19.2 4.1,18.3 4.1,17.2 V15.0 C4.1,13.9 5.0,13.0 6.1,13.0 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.92"
+        android:pathData="M7.4,6.3 A1.05,1.05 0 1,0 7.4,8.4 A1.05,1.05 0 1,0 7.4,6.3 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.92"
+        android:pathData="M7.4,15.1 A1.05,1.05 0 1,0 7.4,17.2 A1.05,1.05 0 1,0 7.4,15.1 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeAlpha="0.55"
+        android:pathData="M10.8,7.3 H16.6 M10.8,16.1 H16.6" />
+</vector>

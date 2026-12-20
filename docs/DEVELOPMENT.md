@@ -1,0 +1,115 @@
+# HYMVP 开发文档
+
+本文只保留改代码前必须知道的结构、约束和验证流程。版本：0.5.3。
+
+## 1. 目录与职责
+
+```
+app/src/main/java/com/hymvp/player/
+  MainActivity.kt            应用入口/首页/播放页/设置；持有预生成会话、时间线缓存、SRT 导出
+  JellyfinBrowserActivity.kt Jellyfin 影视墙与剧集/文件夹浏览
+  SmbBrowserActivity.kt      SMB 局域网浏览
+  asr/                       模型解析、ASR 会话缓存、QNN 支持探测、HTP 互斥、线程预算、实时 ASR
+  caption/                   离线预生成、时间线缓存、断句拆卡、声纹换人、实时字幕协调
+  player/                    AudioPcmDecoder（音轨转 16 kHz 单声道）、PcmTap（播放器音频旁路）
+  net/                       SMB/Jellyfin 客户端、发现、凭据、海报加载、Range 缓存
+  translate/                 llama-server 子进程（HY/VoxNexus）、翻译引擎抽象
+  data/                      ModelStore（模型/模型包）、CredentialCipher
+app/src/{hymt,voxnexus,voxdim}/  flavor 差异：jniLibs、字符串/颜色资源
+resources/models/            模型源文件（不进 APK，由 build-model-packs.ps1 打包）
+scripts/                     构建签名与模型包脚本
+docs/                        模型内存清单、运行测试矩阵
+```
+
+`MainActivity` 目前是主要编排者，改动播放/字幕逻辑前先看它如何创建和停止 `OfflineCaptionPreprocessor`。不要把新逻辑散落到 Activity 之外又在多个线程直接改 UI 状态。
+
+## 2. 两条字幕链路
+
+### 2.1 离线预生成（本地文件、URL 直链、Jellyfin Direct Play）
+
+1. `MainActivity.startPreprocessing()` 根据当前播放位置和缓存覆盖区间决定 `asrStart`：未覆盖从当前位置开始，部分覆盖从覆盖前沿续跑，已到 `EOF` 则只补翻译。
+2. `AudioPcmDecoder` 将音轨解为 16 kHz 单声道 PCM；`OfflineCaptionPreprocessor` 产出语音块并调用 ASR。
+3. ASR 文本先做句子聚合（`SENTENCE_JOIN_GAP_MS=700`、最长 12 s / 72 units），句内用 `ClauseSplitter` 拆成显示卡。
+4. 句子写入 `CaptionTimelineCache`（句层 + 卡片层 + 译文），通过 `onCaptionReady/Updated/Removed` 回调刷新 `timedCaptions` 和 `preLog`。
+5. 开启翻译时，MT 任务进入按 `startMs` 排序的优先队列，`llama-server` 后台补齐；当前目标语言的译文按句共享给所有卡片。
+6. 拖动/切换目标/切换模式统一走 `schedulePreRestart()`：先停旧会话并递增 `preGeneration`，保留缓存，再按新参数重启。旧会话回调必须靠 generation 丢弃。
+
+**权威数据是 `CaptionTimelineCache`，不是 `preLog`。** `preLog` 只服务字幕记录弹窗；导出 SRT 使用 `offlineExportEntries()` 从缓存快照生成。
+
+### 2.2 实时链路（转码/HLS/DASH/直播等不满足离线条件）
+
+播放器通过 `PcmTap` 旁路 PCM → `StreamingAsrEngine` 实时识别 → `CaptionCoordinator` 维护字幕与译文。直播/实时模式不会点亮“完整 SRT”图标；`btnLog` 导出走 `coordinator.entries`。
+
+## 3. 必须保持的不变量
+
+### 拖动与并发安全
+
+- 每个预生成会话有 `preGeneration`；任何异步回调先校验 generation，避免旧会话写回新时间线。
+- `OfflineCaptionPreprocessor` 使用进程级 `asrSessionGate`（最多等 1200 ms）确保旧 ASR/CAM++ 会话退出后再启动新会话；超时记录 `producer gate bypass` 继续，不能无限等待。
+- 所有 native 声纹调用在 `SpeakerChangeDetector.ioLock` 下串行；`embedding/detect` 每步检查取消标记。
+- 旧会话取消后必须在帧、队列、embedding 边界快速退出；禁止新增不可取消的长阻塞调用。
+
+### 断句与声纹
+
+- 仅 producer 线程可修改声纹预算等级：`FULL → LIGHT → OFF`；单句超软预算连续 2 次或缓冲为负时降级，恢复需满足连续低耗时和足够缓冲。
+- 每次启动/拖动后的第一句跳过换人检测（仍算 1 次整句 embedding 供合并），避免首字幕延迟。
+- 5.8 s ASR 硬上限与 3 点偏移验证是宿主仿真后的定稿；不要随意恢复 6.2 s 或 5 点偏移。
+- 声纹切出的非最后块必须带 `noJoinAfter=true`，禁止句级拼接跨人；检出 cuts 后逐块识别，前一块取消立即停。
+- 会话开始首句检查 `FULL/LIGHT/OFF` 与最小句长（2.6 s / 3.6 s），别在每句强行跑完整检测。
+- UI 不显示说话人标签；声纹结果不进 SRT/日志正文。
+
+### 缓存与 SRT 完整度
+
+- 缓存用 `markProcessed(from,to)` 记录已处理音频区间，`EOF_SENTINEL` 表示到片尾；区间 gap ≤220 ms 自动合并。
+- `recordSentence` 对重叠 >120 ms 的旧卡删除，并复用“文本相同且起始差 ≤350 ms”的旧译文，避免重复字幕和重复翻译。
+- SRT 就绪条件（`MainActivity.computeFullSrtReady`）：
+  1. 仅 `preMode && playerVisible`；
+  2. `coversWholeTimeline()`（区间覆盖 `[0, EOF]`）且 `sentenceCount() > 0`；
+  3. 若 `translationOn && hasMt`，`allTranslated(当前目标语言)` 为真。
+- 拖动后只要区间重新合并覆盖 `[0, EOF]` 也算完整；有缺口不点亮。纯静音不点亮。
+- 导出必须排序（`startMs`）、过滤空句、对 400 ms 内同文同译去重；`srtTime` 与最短 1200 ms 时长不要回退。
+
+### HTP / QNN / 内存
+
+- QNN 只在 `voxnexus` 且 SoC 为 SM8650/SM8635/SM7675（HTP v75）时启用；`voxdim` 永远不启用，导入统一包时跳过 QNN 文件。
+- QNN 初始化可能 native `exit(255)`：保留 `QnnGuard` 的 `init_inflight` 标记、下次启动切 CPU 兜底；保留 `QnnFallbackSession` 同进程 fallback。
+- HY Hexagon 翻译与 Vox QNN 共占 HTP：保留 `HtpArbiter` 互斥广播，避免两个 App 同时持有 HTP 触发 LMK。
+- 预热前可用内存低于 900 MB 跳过自动 NPU 预热并提示；整机内存预算与最低要求见 `docs/MODELS_AND_MEMORY.md`。
+- 线程/队列容量统一走 `ThreadBudget`，不要在调用点硬编码线程数。
+- 预生成队列有界（容量由 `ThreadBudget.preprocQueueCapacity` 决定），45/90 s lookahead；新增缓存或队列必须有界并响应取消，避免再次出现“字幕处理不过来、拖动后不再生成”。
+
+### 模型与模型包
+
+- 模型源文件命名与 `ModelStore` 常量严格一致：`SenseVoice/model.int8.onnx`、`parakeet/parakeet-tdt-0.6b-v3-Q4_K_M.gguf`、`Hy-MT3-1.8B-Q4_K_M.gguf`、`VoxNexus-MT-0.6B-Q4_0.gguf`、`speaker/…onnx`、`parakeet_qnn/lib*.so`。
+- 模型包格式：首项 `model-pack.json`（format=1、packId、version、files[path,size,sha256,requires?]），ZIP_STORED；导入先完整校验大小/SHA-256/ELF 或 GGUF 头/设备约束/可用空间，再原子替换。
+- 不匹配设备的条目按 `requires` 跳过，不算导入失败；QNN 首次运行另生成约 640 MB context，空间校验预留约 700 MB。
+- QNN `.bin` 上下文不随模型包分发；模型包导入成功后清空旧 context。
+
+## 4. 构建、版本与发布
+
+- 版本号是 `app/build.gradle` 中三个 flavor 的 `versionCode` / `versionName`，没有单一常量，必须三处同步。
+- 模型包版本只在模型文件变化时更新 `scripts/build-model-packs.ps1` 的 `version`；脚本为 Windows PowerShell 5.1 保存，需保持 UTF-8 BOM。
+- `build-and-sign.ps1` 负责三 flavor 构建、16 KB `zipalign`、debug keystore 签名与对齐校验；APK 输出到 `dist/`。
+- 发布前检查：
+  1. 三 flavor `aapt dump badging` 的 `versionCode/versionName` 一致；
+  2. 记录三 APK（及需要时模型包）的大小与 SHA-256；
+  3. 更新 `docs/RUNTIME_TEST_MATRIX.md`（版本行 + 新小节，未做真机验证必须写明）；
+  4. 设备在线时 `adb devices` 确认后推 `/sdcard/Download` 交付；离线时明确说明真机未验证。
+
+## 5. 调试与验证
+
+- 关键日志 TAG：`HY-Main`（主流程/门控/QNN/HTP）、`HY-Preproc`（预生成预算/队列/EOF）、`HY-Speaker`（声纹检测耗时/降级/加载）。
+- 常用过滤：`adb logcat -s HY-Main HY-Preproc HY-Speaker`。
+- 无自动化单测；改动后至少跑 `assemble` 编译，再按影响范围做宿主脚本验证或真机验证。
+- 声纹算法回归脚本在 `.cache/test_spk*.py`（用本机 Python 3 运行，样本用项目内或公开音频）；改阈值、窗长、偏移前先跑 40 组拼接/单说话人基线。
+- 真机测试只用项目自带媒体（如 `resources/test/hymvp_zh_long.mp4`、`speech_zh.wav`）和合成测试片，不访问用户 Jellyfin/SMB/偏好/私人媒体；测完清理推送文件、MediaStore 与最近记录。
+- 当前遗留：0.5.1/0.5.2 的声纹加载、预算降级、拖动风暴、完整 SRT 图标与导出均未真机验证（设备不在线）；恢复后优先补测 `docs/RUNTIME_TEST_MATRIX.md` 1.9/1.10 所列项。
+
+## 6. 常见坑
+
+- 不要用 `preLog` 判断完整性或导出：它会被清空/重建，且不含区间覆盖信息。
+- 不要在 `onProgress` 这类高频回调中遍历整个时间线或发 `notifyDataSetChanged` 之外的昂贵刷新；SRT 图标只在状态可能变化时刷新。
+- 访问 `timelineCache` 内部状态必须走它的锁内 API；`preLock` 只保护 `timedCaptions`。
+- 修改翻译开关/目标语言后要同时更新 `coordinator`、`startPreprocessing` 和 SRT 就绪状态；仅改 UI 会留下旧译文或错误图标。
+- 改 `CaptionTimelineCache` 的区间合并/EOF 语义前，先检查 `startPreprocessing`、`schedulePreRestart`、`coversToEof`、`coveredUntil`、`processedEndNear` 与 SRT 完整度判断。
+- 新增 native 库或模型文件时同步检查 `noCompress`、flavor jniLibs、`ModelStore` 校验常量、模型包 manifest 与文档。

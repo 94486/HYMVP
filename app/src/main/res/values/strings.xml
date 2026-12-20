@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HY 字幕播放器</string>
+    <string name="home_badge">HY</string>
+    <string name="home_title">HY 字幕播放器</string>
+    <string name="home_subtitle">实时语音识别 · 本地翻译 · 全程离线</string>
+    <string name="import_hint">下载对应模型包并导入，即可离线使用。\n模型包导入后可删除压缩包释放空间。</string>
+    <string name="how_title">实时字幕怎么工作</string>
+    <string name="how_it_works">• 本地、SMB 和 Jellyfin Direct Play 会先分段生成字幕，原文先显示，译文随后补齐\n• 按完整句子切换字幕，不会半秒一跳\n• 开头和拖动进度后会等字幕缓冲到位再继续播放\n• SenseVoice-Small / Parakeet v3 负责识别，Hy-MT3-1.8B 负责离线翻译</string>
+    <string name="author_name">略懂的大龙猫</string>
+    <string name="author_signature">由 略懂的大龙猫 制作</string>
+    <string name="credits">SenseVoice-Small · Parakeet v3 · Hy-MT3-1.8B · sherpa-onnx / llama.cpp</string>
+    <string name="srt_prefix">HY字幕</string>
+    <string name="home_tagline">本地字幕播放器</string>
+    <string name="hero_kicker">本地运行</string>
+    <string name="hero_title">选一部片子，开始播放</string>
+    <string name="hero_subtitle">字幕识别和翻译，都在本机完成。</string>
+    <string name="btn_open_local">选择本地视频</string>
+    <string name="btn_open_url">网络链接</string>
+    <string name="btn_open_smb">SMB 共享</string>
+    <string name="btn_open_jellyfin">Jellyfin</string>
+    <string name="models_title">离线模型</string>
+    <string name="models_subtitle">选择离线模型包（.zip）导入；已有模型也可随时重新导入更新，校验通过后覆盖</string>
+    <string name="model_pack_button">导入 / 更新模型包（.zip）</string>
+    <string name="model_checking">正在检查模型…</string>
+</resources>

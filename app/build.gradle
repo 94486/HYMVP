@@ -1,0 +1,104 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.hymvp.player'
+    compileSdk 35
+
+    defaultConfig {
+        minSdk 29
+        targetSdk 34
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+    }
+
+    flavorDimensions "engine"
+    productFlavors {
+        // HY 字幕播放器：SenseVoice-Small + Parakeet v3 + Hy-MT3-1.8B（llama.cpp / Hexagon NPU）
+        hymt {
+            dimension "engine"
+            applicationId "com.hymvp.player"
+            versionCode 25
+            versionName "0.5.3"
+            buildConfigField "String", "MT_ENGINE", "\"hymt\""
+            buildConfigField "String", "MT_MODEL_FILE", "\"Hy-MT3-1.8B-Q4_K_M.gguf\""
+            buildConfigField "String", "MT_DISPLAY_NAME", "\"Hy-MT3-1.8B Q4_K_M\""
+            buildConfigField "boolean", "QNN_BUNDLED", "false"
+            buildConfigField "String", "VARIANT_LABEL", "\"\""
+            buildConfigField "String", "MODEL_PACK_ID", "\"hymt\""
+        }
+        // VoxTrans 骁龙版：QNN 运行库在 APK 内，从统一的 VoxTrans 模型包导入
+        voxnexus {
+            dimension "engine"
+            applicationId "com.hymvp.vox"
+            versionCode 25
+            versionName "0.5.3"
+            buildConfigField "String", "MT_ENGINE", "\"voxnexus\""
+            buildConfigField "String", "MT_MODEL_FILE", "\"VoxNexus-MT-0.6B-Q4_0.gguf\""
+            buildConfigField "String", "MT_DISPLAY_NAME", "\"VoxNexus-MT-0.6B Q4_0\""
+            buildConfigField "boolean", "QNN_BUNDLED", "true"
+            buildConfigField "String", "VARIANT_LABEL", "\"骁龙版\""
+            buildConfigField "String", "MODEL_PACK_ID", "\"voxtrans\""
+        }
+        // VoxTrans 天玑版：无 QNN 运行库，导入同一个 VoxTrans 模型包时自动跳过骁龙 HTP v75 专用文件
+        voxdim {
+            dimension "engine"
+            applicationId "com.hymvp.vox"
+            versionCode 25
+            versionName "0.5.3"
+            buildConfigField "String", "MT_ENGINE", "\"voxnexus\""
+            buildConfigField "String", "MT_MODEL_FILE", "\"VoxNexus-MT-0.6B-Q4_0.gguf\""
+            buildConfigField "String", "MT_DISPLAY_NAME", "\"VoxNexus-MT-0.6B Q4_0\""
+            buildConfigField "boolean", "QNN_BUNDLED", "false"
+            buildConfigField "String", "VARIANT_LABEL", "\"天玑版\""
+            buildConfigField "String", "MODEL_PACK_ID", "\"voxtrans\""
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+    androidResources {
+        // Model weights are incompressible and must be fd-addressable for fast first-run copy.
+        noCompress += ["so", "onnx", "gguf", "txt"]
+    }
+    buildFeatures {
+        buildConfig = true
+    }
+    buildTypes {
+        release {
+            minifyEnabled = false
+        }
+        debug {
+            minifyEnabled = false
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.13.1'
+    implementation 'androidx.media3:media3-exoplayer:1.5.1'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'
+    implementation 'androidx.media3:media3-exoplayer-dash:1.5.1'
+    implementation 'androidx.media3:media3-exoplayer-rtsp:1.5.1'
+    implementation 'androidx.media3:media3-ui:1.5.1'
+    implementation 'androidx.media3:media3-common:1.5.1'
+    implementation 'androidx.media3:media3-datasource:1.5.1'
+    // SMB2/3 client for browsing LAN shares and streaming files via a custom DataSource.
+    implementation 'eu.agno3.jcifs:jcifs-ng:2.1.10'
+    implementation 'org.slf4j:slf4j-nop:1.7.36'
+}
+

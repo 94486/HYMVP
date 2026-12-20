@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Refined model / memory chip -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.08"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M9,6.6 H15 C16.33,6.6 17.4,7.67 17.4,9 V15 C17.4,16.33 16.33,17.4 15,17.4 H9 C7.67,17.4 6.6,16.33 6.6,15 V9 C6.6,7.67 7.67,6.6 9,6.6 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.35"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M10.8,9.8 H13.2 C13.75,9.8 14.2,10.25 14.2,10.8 V13.2 C14.2,13.75 13.75,14.2 13.2,14.2 H10.8 C10.25,14.2 9.8,13.75 9.8,13.2 V10.8 C9.8,10.25 10.25,9.8 10.8,9.8 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:pathData="M9,3.4 V6.6 M12,3.4 V6.6 M15,3.4 V6.6 M9,17.4 V20.6 M12,17.4 V20.6 M15,17.4 V20.6 M3.4,9 H6.6 M3.4,12 H6.6 M3.4,15 H6.6 M17.4,9 H20.6 M17.4,12 H20.6 M17.4,15 H20.6" />
+</vector>

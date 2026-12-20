@@ -1,0 +1,22 @@
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+.cache/
+dist/
+keystore/
+*.keystore
+*.jks
+# Large local model weights and generated acceleration binaries are never committed.
+resources/models/**/*.gguf
+resources/models/**/*.onnx
+resources/models/**/*.so
+resources/models/**/*.bin
+resources/models/**/tokens.txt
+!resources/models/.gitkeep
+*.apk
+*.idsig
+*.zip

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="page_pad_h">170dp</dimen>
+    <dimen name="page_pad_top">24dp</dimen>
+    <dimen name="page_pad_bottom">36dp</dimen>
+</resources>
