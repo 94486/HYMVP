@@ -2,9 +2,9 @@
 
 - 版本：**0.5.4 (versionCode 26)**（开源协议更新为 MITNC-1.0（MIT + NO CLAUDE），界面署名与模型列表强调“开源大模型驱动”；沿用 0.5.3 设置页常驻模型包导入入口、0.5.2 完整 SRT 就绪提示/导出加固、0.5.1 拖动安全/性能预算、0.5.0 句级字幕与内部说话人换人切分；保留 0.4.0 三种显示模式、0.3.9 字幕样式、0.3.8 漏字幕修复、0.3.7 Jellyfin 影视墙、0.3.6 预生成门控修复、0.3.5 网络源预生成修复、0.3.4 模型包/安装矩阵与 0.2.8 冲突防护结论）
 - 日期：2026-12-18
-- 设备：Lenovo TB710FU（SM8650Q，骁龙 Hexagon HTP v75，Android 16，MemTotal 7,762,528 kB，应用可见 6 个 CPU 核心，3200×2000 横屏）；天玑设备 25060RK16C（MediaTek MT6991，Android 17，1280×2772，520 dpi）
+- 设备：Lenovo TB710FU（SM8650Q，骁龙 Hexagon HTP v75，Android 16，MemTotal 7,762,528 kB，应用可见 6 个 CPU 核心，3200×2000 横屏）；天玑设备 测试机（MediaTek MT6991，Android 17，1280×2772，520 dpi）
 - 测试媒体：`english_test.wav`（15.011 s 英文语音，VoxNexus-MT-0.6B 译成简体中文）、`hymvp_zh_test.mp4`（16.36 s 中文语音，Hy-MT3-1.8B Hexagon 译成英语）
-- 说明：0.2.x–0.3.3 数据为 TB710FU 真机实测；0.3.4 额外补充天玑 25060RK16C 真机验证（见 1.1）。
+- 说明：0.2.x–0.3.3 数据为 TB710FU 真机实测；0.3.4 额外补充天玑 测试机 真机验证（见 1.1）。
 
 ## 1. 0.3.0–0.3.3 内置模型与首启准备实测
 
@@ -52,7 +52,7 @@
 | Vox 天玑版跨装清理与回退 | 在已装骁龙版（含 `files/parakeet_qnn` 与 `asr.engine=parakeet_qnn`）的 TB710FU 上覆盖安装天玑版 0.3.4：启动清理遗留 `files/parakeet_qnn`，`asr.engine` 自动复位 `auto`，设置页无 NPU 选项；装回骁龙版并导入统一包后 QNN 四件套恢复，`asr.engine` 恢复 `parakeet_qnn` |
 | HY 模型包整包导入（TB710FU，模拟新装移走模型目录） | 文件选择器选取 `HYSubtitlePlayer-0.3.4-modelpack.zip` 后导入成功：解压 4 个文件（SenseVoice、Parakeet CPU、Hy-MT3-1.8B），启动日志 `ASR warm-up done: SenseVoice-Small threads=4` 与 `MT warm-up done: Hexagon NPU target=en`，导入文件与备份逐字节一致 |
 | 缺失提示与引导 | 未导入模型包时首页横幅按当前 App 列出缺失项（HY：SenseVoice、Parakeet v3、Hy-MT3-1.8B Q4_K_M；Vox 骁龙匹配 HTP v75：另含 Parakeet NPU；Vox 天玑：不列 Parakeet NPU），点击横幅或“字幕与翻译”直接打开文件选择器；导入完成后横幅消失并自动预热 |
-| 天玑真机升级安装（25060RK16C，Android 17） | HY 与 Vox 天玑版 0.3.4（versionCode 15）覆盖安装原 0.2.1 成功：Vox 保留私有模型无需重新导入，启动即预热 `Parakeet v3 threads=4` 与 `VoxNexus CPU target=zh`；HY 原私有目录无模型，首页正确提示缺 SenseVoice、Parakeet v3、Hy-MT3-1.8B Q4_K_M |
+| 天玑真机升级安装（测试机，Android 17） | HY 与 Vox 天玑版 0.3.4（versionCode 15）覆盖安装原 0.2.1 成功：Vox 保留私有模型无需重新导入，启动即预热 `Parakeet v3 threads=4` 与 `VoxNexus CPU target=zh`；HY 原私有目录无模型，首页正确提示缺 SenseVoice、Parakeet v3、Hy-MT3-1.8B Q4_K_M |
 | 天玑真机 Vox 整包导入（模拟新装移走 asr/parakeet/models） | 缺失横幅仅列 SenseVoice、Parakeet v3、VoxNexus-MT（不含 Parakeet NPU）；经系统文件选择器导入 `VoxTransPlayer-0.3.4-modelpack.zip` 成功：解压 4 个 CPU 文件，4 个 `snapdragon-htp-v75` QNN 文件自动跳过，`files/parakeet_qnn` 不存在；导入文件与备份逐字节一致（`cmp` 全部 SAME）；预热日志 `MT warm-up done: VoxNexus CPU target=zh`、`ASR warm-up done: SenseVoice-Small threads=2`；界面无缺失横幅 |
 | 天玑真机 HY 整包导入（全新私有模型目录） | 经系统文件选择器导入 `HYSubtitlePlayer-0.3.4-modelpack.zip` 成功：解压 4 个文件（SenseVoice、Parakeet CPU、Hy-MT3-1.8B）；真机 SHA256 与清单一致（`c71f0c…` / `f449eb…` / `b68557…` / `bae6e5…`）；预热日志 `ASR warm-up done: SenseVoice-Small threads=2`、`MT warm-up done: CPU target=zh`（MTK 无 Hexagon，自动走 CPU 翻译），无崩溃、无缺失横幅 |
 | 未在真机验证的部分 | 非 HTP v75 的骁龙设备以 `QnnSupport.isSupported()` 的 SoC 白名单逻辑覆盖，未单独真机验证；天玑真机验证了 0.3.4 安装升级、两包导入/跳过 QNN/预热，未做长时间播放性能矩阵与低内存压力测试 |
@@ -67,12 +67,12 @@
 |---|---|
 | 测试数据 | 项目内合成测试视频 `.cache/testpt/hymvp_zh_high.mp4`（23.13 s，25 Mbps H.264 1080p 噪声画面 + 92 kbps AAC 48 kHz 双声道，72,662,126 B）；本地 Range HTTP 服务 + `adb reverse` 模拟网络源，不接触任何真实 Jellyfin/SMB 数据 |
 | 修复前模式 | 23.13 s 音频触发 2097 次读，逐样本 2048 B Range 请求；64 KiB 单缓存测试拉取约 131 MB、约 0.85× 实时 |
-| 0.3.5 HTTP 预生成（天玑 25060RK16C） | 122 次 512 KiB Range 请求、64 MB、fetch 3.15 s；从就绪到 `preprocess finished` 约 5.7 s（约 4× 实时，且与 ExoPlayer 并发播放），5 条字幕与译文全部完成，首句门控正常 |
+| 0.3.5 HTTP 预生成（天玑 测试机） | 122 次 512 KiB Range 请求、64 MB、fetch 3.15 s；从就绪到 `preprocess finished` 约 5.7 s（约 4× 实时，且与 ExoPlayer 并发播放），5 条字幕与译文全部完成，首句门控正常 |
 | 0.3.5 HTTP 预生成（TB710FU，voxnexus） | 122 次请求、64 MB、fetch 2.80 s，预生成约 5–6 s 完成，无卡顿门控等待；同样通过合成测试片验证 |
 | 本地文件回归 | 两台设备升级 0.3.5 正式版后，用项目测试片 `hymvp_zh_long.mp4` 本地播放：天玑约 1.5 s、TB710FU 约 1.1 s 完成 5 条字幕预生成，首句门控正常 |
 | SMB 路径 | `SmbMediaDataSource` 已接入同一 `AdaptiveRangeCache`，将逐样本小读合并为 512 KiB 大块读取；受隐私边界限制，未连接用户真实 SMB 共享验证，也未能用临时 SMB 服务跑通握手（jcifs 与测试服务协议不兼容），需以实际共享播放复测 |
 | 0.3.5 APK 产物 | HY `110,345,752 B` SHA256 `4815e1be24cfc8e0fd9b5576d6b54f2c788f1fbbd88fb428c4d2e23bd16dfbef`；Vox 骁龙版 `157,236,233 B` `d79da158ba1012e5a4ff88cc2fd777d209d9bd3a667c5b7f3e73c10d00fd4d39`；Vox 天玑版 `67,435,145 B` `efec300ba7a9fa62938940e77164c87bf45cf961a27e0c5b2f0f00d5d2fb6d2b` |
-| 安装状态 | 两台设备（天玑 25060RK16C 与 TB710FU）的 HY 与对应 Vox 版本均已覆盖升级至 0.3.5（versionCode 16），保留原数据与模型；模型包仍沿用 0.3.4 的两个离线模型包，无需重新导入 |
+| 安装状态 | 两台设备（天玑 测试机 与 TB710FU）的 HY 与对应 Vox 版本均已覆盖升级至 0.3.5（versionCode 16），保留原数据与模型；模型包仍沿用 0.3.4 的两个离线模型包，无需重新导入 |
 
 ## 1.3 0.3.6 预生成一致性与门控修复（2026-12-17）
 
@@ -82,7 +82,7 @@
 |---|---|
 | 测试数据（隐私边界） | 仅使用项目合成测试片：`resources/test/hymvp_zh_long.mp4`（23.13 s 中文 5 句）、`.cache/testpt/silent_lead.mp4`（77 s 黑屏：前 60 s 静音 + 后 17 s 中文语音）、`.cache/testpt/long_150.mp4`（150 s 英文循环语音）；未读取设备偏好、未访问真实 SMB/Jellyfin 服务器与私人媒体 |
 | 0.3.6 APK 产物 | HY `110,362,136 B` SHA256 `546190cd39273f91f4e31c3f6fc7da28aa9a7f44de37b0d1fe92203c9c179731`；Vox 骁龙版 `157,252,617 B` `ecdf0afc7ff3060ea8553fe9fb4ed62bcf2b3377371f9b4e03909e61065dfeac`；Vox 天玑版 `67,451,529 B` `45575ba6458e7d16ab165e653301ae5cf32e2bd1ef4a08236e6a7a3101367673` |
-| 安装状态 | 天玑 25060RK16C 与 TB710FU 的 HY、对应 Vox 版本均覆盖升级至 0.3.6（versionCode 17），保留原数据、偏好与模型，无需重导模型包 |
+| 安装状态 | 天玑 测试机 与 TB710FU 的 HY、对应 Vox 版本均覆盖升级至 0.3.6（versionCode 17），保留原数据、偏好与模型，无需重导模型包 |
 | 静音开头门控释放（天玑 HY） | `silent_lead.mp4`：preprocess 启动 20:09:54.895 → ASR ready 20:09:56.369 → `pre-gate released: tick kind=START` 20:09:56.514（打开后约 1.6 s；ASR 就绪后约 145 ms，未等 12 s 超时） |
 | 静音开头门控释放（TB710FU HY） | preprocess 启动 20:11:10.929 → ASR ready 20:11:12.956 → `pre-gate released: tick kind=START` 20:11:13.107（打开后约 1.6 s） |
 | 本地 23 s 回归（天玑 HY，当前引擎 SenseVoice-Small） | 5 条字幕 20:10:07.416–20:10:09.081 完成，`preprocess finished` 20:10:09.176（约 3.3 s）；译文 20:10:10.710 全部完成；`timed caption show #1 pos=154ms`、`#2 pos=1351ms`、`#3 pos=5774ms`、`#4 pos=11512ms`，与语音同步 |
@@ -103,7 +103,7 @@
 | 测试项目 | 实测结果（仅本地合成 mock Jellyfin，未接触真实服务器/私人媒体） |
 |---|---|
 | 构建与产物 | HY `110,394,904 B` SHA256 `59e4bd588690745de781d05a29fb950d2be0b5f62c6c533388cabe91e2a7afa7`；Vox 骁龙版 `157,285,385 B` `05985224bd6a62d4ca708982e7b063e1831abd854c10e15eab13030ebe8e725c`；Vox 天玑版 `67,484,297 B` `e319a90bd669daeb22dae7324be58f32dea4d8cb209e3978b864a07a47cae439` |
-| 安装状态 | 天玑 25060RK16C 与 TB710FU 的 HY、对应 Vox 均覆盖升级至 0.3.7（versionCode 18）；测试用 mock 服务器与临时海报缓存已清理 |
+| 安装状态 | 天玑 测试机 与 TB710FU 的 HY、对应 Vox 均覆盖升级至 0.3.7（versionCode 18）；测试用 mock 服务器与临时海报缓存已清理 |
 | 平板双栏首页（TB710FU） | “继续观看”横向海报条 3 张（含剧集封面回退与无图占位）、“媒体库”网格 3 项；首页与网格均正常显示，剧集卡使用 `SeriesPrimaryImageTag` 请求 `/Items/series-1/Images/Primary` |
 | 电影媒体库（TB710FU） | 12 项显示为 7 列海报墙，图片加载完成；缺失封面（无封面影片、合集）显示渐变占位与图标；点击“列表”切回原有列表，再切回“影视墙”正常；返回根目录、打开“音乐”自动回退列表且隐藏切换按钮 |
 | 剧集层级（TB710FU） | 电影库 → 星际漫游 → 第 1 季 → 3 集均以海报墙展示；集封面正确复用剧集海报且未重复发起网络请求（内存/磁盘缓存命中），集副标题显示 `S01E01 · 45:00` |
@@ -112,7 +112,7 @@
 
 ## 1.5 0.3.8 预生成漏字幕修复（2026-12-17）
 
-用户在天玑 25060RK16C 上以 VoxTrans 0.3.7 播放影片时反馈漏字幕严重。真机 logcat（23:49–23:52，仅分析字幕流水，不记录媒体内容）定位到三处叠加原因：
+用户在天玑 测试机 上以 VoxTrans 0.3.7 播放影片时反馈漏字幕严重。真机 logcat（23:49–23:52，仅分析字幕流水，不记录媒体内容）定位到三处叠加原因：
 
 1. **相邻语句被误判为重叠而删除（主因）**：`CaptionTimelineCache.recordUtterance` 以 ±90 ms 容差把“重叠”旧子句从缓存与可见时间线中移除；而离线 VAD 在连续背景音场景会把语音切成 5940 ms 首尾相接片段（`endMs == 下一段 startMs`），每段新识别都会把上一段删掉。真机日志中该时段 64 条语句有 43 条被删除（仅 21 条存活），660–691 s 连续数条字幕从未显示。修复为仅当新旧时间区间真实重叠超过 120 ms 才替换旧子句；Seek 重启时 ASR 300 ms 预卷造成的边界重叠仍会被正确替换。
 2. **持续配乐/环境声下 VAD 失效**：原噪声地板只在安静帧（<0.65×阈值）更新，背景声高于 0.0128 阈值后永不上升，VAD 看不到句间停顿，整段被切成 6.2 s 上限片段（日志中 667–708 s 连续出现 5940 ms 背靠背分段）。修复为取最近 8 s 帧 RMS 的 15% 分位作为噪声地板（每 200 ms 重算、单次 ±0.001 限幅），句间停顿恢复后字幕按自然句输出。
@@ -276,7 +276,7 @@
 
 ## 6. 尚未覆盖 / 下一轮建议
 
-- 天玑设备：0.2.x–0.3.3 未在联发科硬件实测；0.3.4 已在 25060RK16C（MT6991，Android 17）真机完成升级安装、Vox 统一包导入并跳过 QNN、HY 整包导入与 CPU 预热验证（见 1.1）。尚未覆盖天玑真机长时间播放性能矩阵、低内存状态及非 HTP v75 骁龙真机。
+- 天玑设备：0.2.x–0.3.3 未在联发科硬件实测；0.3.4 已在 测试机（MT6991，Android 17）真机完成升级安装、Vox 统一包导入并跳过 QNN、HY 整包导入与 CPU 预热验证（见 1.1）。尚未覆盖天玑真机长时间播放性能矩阵、低内存状态及非 HTP v75 骁龙真机。
 - 0.3.4 天玑/骁龙首次导入均由同一模型包完成；骁龙首次 QNN 上下文生成沿用 0.3.3 的约 12.3 s 基线，天玑版不再需要 QNN 上下文。
 - QnnGuard 路径通过状态注入验证，未在 0.3.3 上再次制造 native `exit(255)`（同一故障已被 ELF 头预检拦截）。
 - QnnFallbackSession 的“QNN 初始化抛 Java 异常后同进程回退 CPU”路径已通过代码走查/编译验证，未单独构造 Java 异常注入。
