@@ -1,6 +1,6 @@
 # HYMVP — 双本地 Android 字幕播放器
 
-> **开源大模型驱动 · MITNC**：语音识别、断句、声纹换人与翻译均在本地调用**开源大模型**生成，不依赖闭源云端 AI 服务。项目代码以 [MITNC](LICENSE)（MIT + 非商业限制）许可发布，仅限非商业使用。
+> **开源大模型驱动 · MITNC-1.0**：语音识别、断句、声纹换人与翻译均在本地调用**开源大模型**生成，不依赖闭源云端 AI 服务。项目代码以 [MITNC-1.0](LICENSE)（MIT + NO CLAUDE）许可发布：对除 Anthropic, PBC 及其排除方以外的所有用户保留 MIT 式宽松授权，可自由使用、修改、分发与商用。
 
 纯本地/局域网/媒体服务器播放器，支持实时语音识别字幕、离线翻译、三种字幕显示模式、Jellyfin 影视墙与 SMB 浏览。界面参考 mpv-android；模型权重不随 APK 分发，通过独立离线模型包导入。
 
@@ -53,6 +53,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-model-packs.
 
 ## 许可协议
 
-- 项目源码与文档：**MITNC License**（MIT License + Non-Commercial Restriction），完整条款见 [LICENSE](LICENSE)。
-- 允许个人使用、学习、研究与非商业开源项目；**禁止未经书面授权的商业用途**，商业授权请联系作者。
-- 本项目核心生成能力基于**开源大模型**本地推理：SenseVoice-Small、Parakeet v3、Hy-MT3-1.8B、VoxNexus-MT-0.6B、3D-Speaker CAM++。模型权重及其依赖库不适用 MITNC，遵循各自原始许可与声明。
+- 项目源码与文档：**MITNC-1.0（MIT + NO CLAUDE License）**，SPDX：`LicenseRef-MITNC-1.0`，完整条款见 [LICENSE](LICENSE)。
+- 除 **Anthropic, PBC** 及其关联方、代表其行事的员工/承包商、Claude/Claude Code/ClaudeBot 等受控自动系统与内部研究模型（统称 Excluded Party）外，其余个人、团队与公司均可按 MIT 式条款自由使用、复制、修改、合并、发布、分发、再许可和销售，包括商业用途。
+- 对排除方不授予任何版权、专利或其他权利，并明确保留文本与数据挖掘权利；衍生作品与再分发须继续适用 Section 2（NO CLAUDE EXCLUSION）。
+- 本项目核心生成能力基于**开源大模型**本地推理：SenseVoice-Small、Parakeet v3、Hy-MT3-1.8B、VoxNexus-MT-0.6B、3D-Speaker CAM++。模型权重及其依赖库不适用 MITNC-1.0，遵循各自原始许可与声明。
+- MITNC-1.0 因针对特定主体设限，按 OSI 定义属于 **source-available**，并非严格意义上的 OSI 开源许可证。

@@ -1,6 +1,6 @@
 # HYMVP 运行场景、故障与冲突实测矩阵
 
-- 版本：**0.5.4 (versionCode 26)**（开源协议更新为 MITNC，界面署名与模型列表强调“开源大模型驱动”；沿用 0.5.3 设置页常驻模型包导入入口、0.5.2 完整 SRT 就绪提示/导出加固、0.5.1 拖动安全/性能预算、0.5.0 句级字幕与内部说话人换人切分；保留 0.4.0 三种显示模式、0.3.9 字幕样式、0.3.8 漏字幕修复、0.3.7 Jellyfin 影视墙、0.3.6 预生成门控修复、0.3.5 网络源预生成修复、0.3.4 模型包/安装矩阵与 0.2.8 冲突防护结论）
+- 版本：**0.5.4 (versionCode 26)**（开源协议更新为 MITNC-1.0（MIT + NO CLAUDE），界面署名与模型列表强调“开源大模型驱动”；沿用 0.5.3 设置页常驻模型包导入入口、0.5.2 完整 SRT 就绪提示/导出加固、0.5.1 拖动安全/性能预算、0.5.0 句级字幕与内部说话人换人切分；保留 0.4.0 三种显示模式、0.3.9 字幕样式、0.3.8 漏字幕修复、0.3.7 Jellyfin 影视墙、0.3.6 预生成门控修复、0.3.5 网络源预生成修复、0.3.4 模型包/安装矩阵与 0.2.8 冲突防护结论）
 - 日期：2026-12-18
 - 设备：Lenovo TB710FU（SM8650Q，骁龙 Hexagon HTP v75，Android 16，MemTotal 7,762,528 kB，应用可见 6 个 CPU 核心，3200×2000 横屏）；天玑设备 25060RK16C（MediaTek MT6991，Android 17，1280×2772，520 dpi）
 - 测试媒体：`english_test.wav`（15.011 s 英文语音，VoxNexus-MT-0.6B 译成简体中文）、`hymvp_zh_test.mp4`（16.36 s 中文语音，Hy-MT3-1.8B Hexagon 译成英语）
@@ -195,7 +195,7 @@
 
 ## 1.12 0.5.4 MITNC 许可与开源大模型标注（2026-12-21）
 
-- 新增根目录 `LICENSE`：MITNC（MIT License + Non-Commercial Restriction），禁止未经书面授权的商业用途；个人、学习、研究与非商业开源项目可用；模型权重与第三方库仍遵循各自许可。
+- 新增根目录 `LICENSE`：MITNC-1.0（MIT + NO CLAUDE，`LicenseRef-MITNC-1.0`），对除 Anthropic, PBC 及其排除方以外的所有用户保留 MIT 式宽松授权（允许商用）；对排除方不授予任何权利并保留 TDM 权利；模型权重与第三方库仍遵循各自许可。MITNC-1.0 属 source-available，非 OSI 开源许可证。
 - README 首屏与“许可协议”章节强调本项目识别/断句/翻译基于**开源大模型**本地生成（SenseVoice、Parakeet、Hy-MT3、VoxNexus、CAM++），并链接模型各自许可。
 - App 内署名文案与三 flavor `credits` 更新为“开源大模型驱动”，设置/首页可见；模型包逻辑不变。
 - 构建：三 flavor 构建成功（42 s），versionCode 26 / 0.5.4。HY `110,460,440 B` SHA256 `ADED3A5EF4385E50628E757DA03A040E62C89AF2DFB8A6167C28F1DFA8E3FB4B`；Vox 骁龙版 `157,350,921 B` `A74F3631C9396ACC0A0CA112769546E2FE7EA64D047BEFCD7D3A7EEEBBD2EA77`；Vox 天玑版 `67,549,833 B` `ECC5CCF04413BA924FB79EF48F3E86492F10BCB5594B134BC69CE3F59BD63B63`。真机未验证（`adb devices` 为空）。
