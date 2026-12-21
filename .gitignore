@@ -20,3 +20,8 @@ resources/models/**/tokens.txt
 *.apk
 *.idsig
 *.zip
+# Local UI screenshots/recordings may contain account, server, media or device info.
+screenshots/
+shots/
+docs/screenshots/
+*.screenshot.png
