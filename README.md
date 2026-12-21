@@ -1,6 +1,18 @@
 # HYMVP — 双本地 Android 字幕播放器
 
+> **开源大模型驱动 · MITNC**：语音识别、断句、声纹换人与翻译均在本地调用**开源大模型**生成，不依赖闭源云端 AI 服务。项目代码以 [MITNC](LICENSE)（MIT + 非商业限制）许可发布，仅限非商业使用。
+
 纯本地/局域网/媒体服务器播放器，支持实时语音识别字幕、离线翻译、三种字幕显示模式、Jellyfin 影视墙与 SMB 浏览。界面参考 mpv-android；模型权重不随 APK 分发，通过独立离线模型包导入。
+
+## 开源大模型
+
+| 能力 | 开源大模型 | 运行方式 |
+|---|---|---|
+| 语音识别 | SenseVoice-Small / Parakeet TDT 0.6B v3 | 端侧 ONNX / GGUF Q4_K_M / QNN HTP |
+| 离线翻译 | Hy-MT3-1.8B / VoxNexus-MT-0.6B | 端侧 GGUF Q4_K_M / Q4_0 + llama.cpp |
+| 说话人换人检测 | 3D-Speaker CAM++ | 端侧 ONNX（仅内部断句，不显示标签） |
+
+模型权重与第三方组件遵循各自许可（见 `resources/licenses/` 及模型包内声明），本项目 MITNC 许可仅覆盖自身源码与文档。
 
 ## 三个产物
 
@@ -38,3 +50,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-model-packs.
 - [开发文档](docs/DEVELOPMENT.md)：架构、字幕管线、并发/内存约束、构建发布与排查。
 - [模型与内存清单](docs/MODELS_AND_MEMORY.md)：模型量化、体积、整机内存预算与最低内存要求。
 - [运行时测试矩阵](docs/RUNTIME_TEST_MATRIX.md)：历代实测数据、故障注入与待验证项。
+
+## 许可协议
+
+- 项目源码与文档：**MITNC License**（MIT License + Non-Commercial Restriction），完整条款见 [LICENSE](LICENSE)。
+- 允许个人使用、学习、研究与非商业开源项目；**禁止未经书面授权的商业用途**，商业授权请联系作者。
+- 本项目核心生成能力基于**开源大模型**本地推理：SenseVoice-Small、Parakeet v3、Hy-MT3-1.8B、VoxNexus-MT-0.6B、3D-Speaker CAM++。模型权重及其依赖库不适用 MITNC，遵循各自原始许可与声明。

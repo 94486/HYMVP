@@ -1,0 +1,41 @@
+MITNC License
+(MIT License with Non-Commercial Restriction)
+
+Copyright (c) 2026 略懂的大龙猫
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+NON-COMMERCIAL RESTRICTION:
+The Software is licensed for non-commercial use only. You may not use, in whole
+or in part, the Software or derivative works for commercial purposes, including
+without limitation selling, licensing, renting, paid distribution, paid
+services, or integrating the Software into a commercial product or service,
+without prior written permission from the copyright holder.
+
+"Commercial purposes" means any use primarily intended for commercial advantage
+or monetary compensation. Personal use, study, research, and non-commercial
+open-source projects are permitted under this license. For commercial licensing,
+please contact the copyright holder.
+
+OPEN-SOURCE LARGE MODEL NOTICE:
+This project performs speech recognition, speaker-change detection, sentence
+segmentation, and translation using open-source large models running locally.
+Those models, model weights, and third-party libraries remain governed by their
+own respective licenses and notices; this license applies to the project's own
+source code and documentation only.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

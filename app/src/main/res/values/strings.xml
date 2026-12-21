@@ -8,7 +8,7 @@
     <string name="how_title">实时字幕怎么工作</string>
     <string name="how_it_works">• 本地、SMB 和 Jellyfin Direct Play 会先分段生成字幕，原文先显示，译文随后补齐\n• 按完整句子切换字幕，不会半秒一跳\n• 开头和拖动进度后会等字幕缓冲到位再继续播放\n• SenseVoice-Small / Parakeet v3 负责识别，Hy-MT3-1.8B 负责离线翻译</string>
     <string name="author_name">略懂的大龙猫</string>
-    <string name="author_signature">由 略懂的大龙猫 制作</string>
+    <string name="author_signature">由 略懂的大龙猫 制作 · MITNC · 开源大模型驱动</string>
     <string name="credits">SenseVoice-Small · Parakeet v3 · Hy-MT3-1.8B · sherpa-onnx / llama.cpp</string>
     <string name="srt_prefix">HY字幕</string>
     <string name="home_tagline">本地字幕播放器</string>
