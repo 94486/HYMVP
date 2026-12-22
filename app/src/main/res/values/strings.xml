@@ -22,5 +22,6 @@
     <string name="models_title">离线模型</string>
     <string name="models_subtitle">选择离线模型包（.zip）导入；已有模型也可随时重新导入更新，校验通过后覆盖</string>
     <string name="model_pack_button">导入 / 更新模型包（.zip）</string>
+    <string name="model_pack_button_ready">重新导入 / 更新模型包（.zip）</string>
     <string name="model_checking">正在检查模型…</string>
 </resources>

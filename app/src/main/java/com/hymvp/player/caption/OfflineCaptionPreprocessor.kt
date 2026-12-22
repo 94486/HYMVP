@@ -12,6 +12,7 @@ import com.hymvp.player.player.AudioPcmDecoder
 import com.hymvp.player.translate.TranslateRequest
 import com.hymvp.player.translate.TranslationEngine
 import java.util.Arrays
+import java.util.Locale
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.PriorityBlockingQueue
 import java.util.concurrent.Semaphore
@@ -131,13 +132,23 @@ class OfflineCaptionPreprocessor(
         }
         Thread({ translationWorkerLoop() }, "caption-pre-mt").apply { isDaemon = true }.start()
         if (startAsr != null) {
-            sessionStartMs = AudioPcmDecoder.effectiveStartMs(startAsr)
+            sessionStartMs = if (isLookbackStart(startAsr)) {
+                // Look-back audio is context for recognizing a sentence across the
+                // seek point; only the requested position onward is marked processed
+                // so an earlier uncaptioned region can never be treated as covered.
+                startFromMs
+            } else {
+                AudioPcmDecoder.effectiveStartMs(startAsr)
+            }
             segmentSafeMs = sessionStartMs
             lastMarkedProcessedMs = sessionStartMs
             Thread({ dispatchLoop() }, "caption-pre-dispatch").apply { isDaemon = true }.start()
             Thread({ producerLoop(startAsr) }, "caption-pre-asr").apply { isDaemon = true }.start()
         }
     }
+
+    private fun isLookbackStart(asrStart: Long): Boolean =
+        asrStartMs != null && asrStart + LOOKBACK_DETECT_GUARD_MS < startFromMs
 
     private fun registerInflightUtterance(uid: Long, startMs: Long) {
         synchronized(watermarkLock) { inflightStarts[uid] = startMs }
@@ -243,7 +254,12 @@ class OfflineCaptionPreprocessor(
                     "speaker=${when { speaker == null -> "off"; speaker.isLoaded -> "loaded"; else -> "lazy" }} " +
                     "gateWait=${gateWait}ms",
             )
-            val seg = Segmenter(recognizer, effectiveStart, minEmitMs, speaker)
+            val lookback = isLookbackStart(asrStart)
+            val seg = Segmenter(
+                recognizer, effectiveStart, minEmitMs, speaker,
+                discardLeadingEdge = lookback,
+                seekAnchorMs = startFromMs,
+            )
             segmenter = seg
             AudioPcmDecoder.decode(
                 context = context,
@@ -433,6 +449,17 @@ class OfflineCaptionPreprocessor(
         }
     }
 
+    /**
+ * Simplified-Chinese source + Simplified-Chinese target needs no MT pass.
+ * Limited to zh/zh because Parakeet's language tag is heuristic and could
+ * misclassify a short Latin-script line as English.
+ */
+    private fun isSameLanguageTarget(sourceLang: String, targetCode: String): Boolean {
+        val src = sourceLang.trim().lowercase(Locale.ROOT).substringBefore('-').substringBefore('_')
+        val tgt = targetCode.trim().lowercase(Locale.ROOT)
+        return src == "zh" && tgt == "zh"
+    }
+
     private fun joinUtterance(a: String, b: String): String {
         val x = a.trim()
         val y = b.trim()
@@ -466,6 +493,12 @@ class OfflineCaptionPreprocessor(
         val target = targetProvider()
         val canTranslate = translationEnabledProvider() && hasTranslationModelProvider()
         val sentenceId = result.sentenceId
+        if (canTranslate && isSameLanguageTarget(utt.lang, target.code)) {
+            // Chinese→Chinese / English→English needs no MT pass: keep the exact
+            // ASR text and skip the model call (faster and no wording drift).
+            cache.putTranslation(sentenceId, target.code, utt.text)
+            Log.i(TAG, "sentence #$sentenceId same-language target=${target.code}; reuse source")
+        }
         val cachedSentenceTr = cache.getTranslation(sentenceId, target.code).orEmpty()
         for (cap in result.clauses) {
             if (!running || cancel.get()) break
@@ -557,6 +590,12 @@ class OfflineCaptionPreprocessor(
         target: TargetLang,
     ) {
         if (cache.getTranslation(sentenceId, target.code) != null) return
+        if (isSameLanguageTarget(sourceLang, target.code)) {
+            cache.putTranslation(sentenceId, target.code, text)
+            Log.i(TAG, "sentence #$sentenceId same-language target=${target.code}; reuse source")
+            onCaptionUpdated(sentenceId, text, target.code, target.label)
+            return
+        }
         val key = "$sentenceId|${target.code}"
         val now = SystemClock.uptimeMillis()
         synchronized(mtLock) {
@@ -600,6 +639,12 @@ class OfflineCaptionPreprocessor(
                 try {
                     if (!running || cancel.get()) continue
                     if (!translationEnabledProvider() || !hasTranslationModelProvider()) continue
+                    // A re-recognized sentence may have replaced this id while the
+                    // task was queued; skip obsolete work instead of translating twice.
+                    if (!cache.hasSentence(task.captionId)) {
+                        synchronized(mtLock) { retryNotBefore.remove(key) }
+                        continue
+                    }
                     val existing = cache.getTranslation(task.captionId, task.target.code)
                     if (existing != null) {
                         synchronized(mtLock) { retryNotBefore.remove(key) }
@@ -706,12 +751,16 @@ class OfflineCaptionPreprocessor(
         baseStartMs: Long,
         private val minEmitMs: Long,
         private val detector: SpeakerChangeDetector?,
+        private val discardLeadingEdge: Boolean = false,
+        private val seekAnchorMs: Long = 0L,
     ) {
         private val targetRate = 16000
         private val frameSamples = 320
         private val preRollSamples = 4800          // 300 ms, ASR context only
         private val endSilenceSamples = (0.36 * targetRate).toInt()
         private val maxSegmentSamples = (MAX_ASR_SEGMENT_MS * targetRate / 1000L).toInt()
+        private val windowStartMs = baseStartMs
+        private var leadingEdgeChecked = !discardLeadingEdge
         private var utteranceCount = 0
         private val minFinalSamples = (0.18 * targetRate).toInt()
 
@@ -898,6 +947,19 @@ class OfflineCaptionPreprocessor(
             carryVoiced = false
 
             if (speechSpan >= minFinalSamples && endMs > minEmitMs && endMs > startMs && running && !cancel.get()) {
+                if (!leadingEdgeChecked) {
+                    leadingEdgeChecked = true
+                    // The decoder window starts mid-speech when seeking backwards into
+                    // the look-back range; a caption that begins at the window edge and
+                    // ends before the seek target is a clipped tail, not a real line.
+                    if (windowStartMs > 0L &&
+                        startMs <= windowStartMs + LOOKBACK_EDGE_TOLERANCE_MS &&
+                        endMs < seekAnchorMs - LOOKBACK_ANCHOR_GUARD_MS
+                    ) {
+                        Log.i(TAG, "skip lookback edge fragment ${startMs}-${endMs}ms")
+                        return
+                    }
+                }
                 val audio = all.copyOfRange(0, usable)
                 val isFirst = utteranceCount == 0
                 utteranceCount++
@@ -924,7 +986,17 @@ class OfflineCaptionPreprocessor(
                 }
                 if (!running || cancel.get()) return
                 val embLevel = speakerLevel
-                if (cuts.isEmpty()) {
+                val baseSample = segmentArrayStartSample
+                val bounds = ArrayList<Int>(cuts.size + 2)
+                bounds.add(speechFrom)
+                for (c in cuts) {
+                    // Ignore cuts that would leave a tiny chunk instead of dropping
+                    // that chunk's audio entirely; nearby speech stays in one piece.
+                    if (c - bounds.last() < MIN_SPEAKER_CHUNK_SAMPLES) continue
+                    if (usable - c < MIN_SPEAKER_CHUNK_SAMPLES) continue
+                    bounds.add(c)
+                }
+                if (bounds.size == 1) {
                     val (text, lang) = recognize(audio)
                     if (!running || cancel.get()) return
                     val emb = if (det != null && det.available && embLevel < 2) {
@@ -933,23 +1005,26 @@ class OfflineCaptionPreprocessor(
                     if (!running || cancel.get()) return
                     emitPiece(text, lang, startMs, endMs, forcedCut, emb)
                 } else {
-                    val bounds = ArrayList<Int>(cuts.size + 2)
-                    bounds.add(speechFrom)
-                    for (c in cuts) if (c > bounds.last() && c < usable) bounds.add(c)
                     bounds.add(usable)
                     Log.i(TAG, "speaker-split ${startMs}-${endMs}ms chunks=${bounds.size - 1} cuts=$cuts")
                     for (i in 0 until bounds.size - 1) {
                         if (!running || cancel.get()) break
                         val cs = bounds[i]
                         val ce = bounds[i + 1]
-                        if (ce - cs < MIN_SPEAKER_CHUNK_SAMPLES) continue
                         val from = if (i == 0) 0 else cs
                         val wav = audio.copyOfRange(from, ce)
                         val (text, lang) = recognize(wav)
                         if (!running || cancel.get()) break
-                        val cStart = cs * 1000L / targetRate
-                        val cEnd = ce * 1000L / targetRate
-                        if (cEnd <= minEmitMs || cEnd <= cStart) continue
+                        // cs / ce index into `audio`, which starts at
+                        // segmentArrayStartSample. Add that base so split captions
+                        // carry media-time timestamps instead of ~0-6 s and get
+                        // discarded by minEmitMs during normal playback.
+                        val cStart = (baseSample + cs) * 1000L / targetRate
+                        val cEnd = (baseSample + ce) * 1000L / targetRate
+                        if (cEnd <= minEmitMs || cEnd <= cStart) {
+                            Log.w(TAG, "skip speaker chunk ${cStart}-${cEnd}ms minEmit=$minEmitMs")
+                            continue
+                        }
                         val lastChunk = i == bounds.size - 2
                         // Only the last chunk can merge with the next utterance; earlier
                         // chunks are a speaker turn and must never be joined.
@@ -957,6 +1032,10 @@ class OfflineCaptionPreprocessor(
                             det.utteranceEmbedding(audio, cs, ce) { !running || cancel.get() }
                         } else null
                         if (!running || cancel.get()) break
+                        if (text.isBlank()) {
+                            Log.w(TAG, "blank speaker chunk ${cStart}-${cEnd}ms")
+                            continue
+                        }
                         emitPiece(
                             text, lang, cStart, cEnd, forcedCut && ce >= usable, emb,
                             noJoinAfter = !lastChunk,
@@ -1034,6 +1113,9 @@ class OfflineCaptionPreprocessor(
         private val asrSessionGate = Semaphore(1, true)
         /** ASR hard segment cap (was 6.2 s); sentence assembly still joins same-speaker pieces. */
         private const val MAX_ASR_SEGMENT_MS = 5800L
+        private const val LOOKBACK_DETECT_GUARD_MS = 1000L
+        private const val LOOKBACK_EDGE_TOLERANCE_MS = 600L
+        private const val LOOKBACK_ANCHOR_GUARD_MS = 200L
         /** Speaker-check soft budgets; twice this (or behind playhead) degrades a level. */
         private const val FULL_SOFT_MS = 600L
         private const val LIGHT_SOFT_MS = 400L

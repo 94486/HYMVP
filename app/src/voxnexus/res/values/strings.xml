@@ -7,8 +7,9 @@
     <string name="import_hint">下载 VoxTrans 模型包（含 SenseVoice、Parakeet、VoxNexus 与骁龙 NPU 模型，约 1.71 GB）并导入，即可离线使用。\n骁龙 HTP v75 设备自动启用 NPU 模型，其他设备导入时自动跳过；导入后可删除压缩包释放空间。</string>
     <string name="models_subtitle">通过 VoxTrans 模型包一次加载全部模型，无需逐个导入</string>
     <string name="model_pack_button">加载 VoxTrans 模型包（约 1.71 GB）</string>
+    <string name="model_pack_button_ready">重新导入 / 更新 VoxTrans 模型包</string>
     <string name="how_title">实时字幕怎么工作</string>
-    <string name="how_it_works">• 本地、SMB 和 Jellyfin Direct Play 会先分段生成字幕，原文先显示，译文随后补齐\n• 按完整句子切换字幕，不会半秒一跳\n• 开头和拖动进度后会等字幕缓冲到位再继续播放\n• SenseVoice-Small / Parakeet v3 负责识别，VoxNexus-MT-0.6B 负责离线翻译</string>
+    <string name="how_it_works">• 本地、SMB 和 Jellyfin Direct Play 会先分段生成字幕，再按句补齐译文\n• 按完整句子切换字幕，不会半秒一跳\n• 开头和拖动进度后会等首条译文与缓冲到位再继续播放\n• SenseVoice-Small / Parakeet v3 负责识别，VoxNexus-MT-0.6B 负责离线翻译</string>
     <string name="credits">开源大模型驱动：SenseVoice-Small · Parakeet v3 · VoxNexus-MT-0.6B · sherpa-onnx</string>
     <string name="srt_prefix">Vox字幕</string>
     <string name="home_tagline">本地字幕播放器</string>

@@ -1,6 +1,6 @@
 # HYMVP 开发文档
 
-本文只保留改代码前必须知道的结构、约束和验证流程。版本：0.5.4。
+本文只保留改代码前必须知道的结构、约束和验证流程。版本：0.5.7。
 
 ## 1. 目录与职责
 
@@ -27,8 +27,8 @@ docs/                        模型内存清单、运行测试矩阵
 
 ### 2.1 离线预生成（本地文件、URL 直链、Jellyfin Direct Play）
 
-1. `MainActivity.startPreprocessing()` 根据当前播放位置和缓存覆盖区间决定 `asrStart`：未覆盖从当前位置开始，部分覆盖从覆盖前沿续跑，已到 `EOF` 则只补翻译。
-2. `AudioPcmDecoder` 将音轨解为 16 kHz 单声道 PCM；`OfflineCaptionPreprocessor` 产出语音块并调用 ASR。
+1. `MainActivity.startPreprocessing()` 根据当前播放位置和缓存覆盖区间决定 `asrStart`：未覆盖且 `fromMs > 0` 时向前回看 5.8 s（`SEEK_CONTEXT_LOOKBACK_MS`）以识别跨拖动点的整句，但已处理区间只从目标位置起记；部分覆盖从覆盖前沿续跑，已到 `EOF` 则只补翻译。
+2. `AudioPcmDecoder` 将音轨解为 16 kHz 单声道 PCM；`OfflineCaptionPreprocessor` 产出语音块并调用 ASR。回看窗口起点位于文件中间时，会丢弃紧贴窗口起点且在拖动点前结束的被截断尾句，避免生成“档案。”这类残句。
 3. ASR 文本先做句子聚合（`SENTENCE_JOIN_GAP_MS=700`、最长 12 s / 72 units），句内用 `ClauseSplitter` 拆成显示卡。
 4. 句子写入 `CaptionTimelineCache`（句层 + 卡片层 + 译文），通过 `onCaptionReady/Updated/Removed` 回调刷新 `timedCaptions` 和 `preLog`。
 5. 开启翻译时，MT 任务进入按 `startMs` 排序的优先队列，`llama-server` 后台补齐；当前目标语言的译文按句共享给所有卡片。
@@ -55,6 +55,7 @@ docs/                        模型内存清单、运行测试矩阵
 - 每次启动/拖动后的第一句跳过换人检测（仍算 1 次整句 embedding 供合并），避免首字幕延迟。
 - 5.8 s ASR 硬上限与 3 点偏移验证是宿主仿真后的定稿；不要随意恢复 6.2 s 或 5 点偏移。
 - 声纹切出的非最后块必须带 `noJoinAfter=true`，禁止句级拼接跨人；检出 cuts 后逐块识别，前一块取消立即停。
+- `speaker-split` 的 `cuts` 是 `audio` 数组内的相对采样下标；计算字幕时间必须加 `segmentArrayStartSample` 转成绝对媒体时间，否则长视频/拖动后会全部被 `minEmitMs` 丢弃。切点离首尾不足 450 ms 时忽略该切点，不能跳过该块音频。
 - 会话开始首句检查 `FULL/LIGHT/OFF` 与最小句长（2.6 s / 3.6 s），别在每句强行跑完整检测。
 - UI 不显示说话人标签；声纹结果不进 SRT/日志正文。
 
@@ -68,6 +69,13 @@ docs/                        模型内存清单、运行测试矩阵
   3. 若 `translationOn && hasMt`，`allTranslated(当前目标语言)` 为真。
 - 拖动后只要区间重新合并覆盖 `[0, EOF]` 也算完整；有缺口不点亮。纯静音不点亮。
 - 导出必须排序（`startMs`）、过滤空句、对 400 ms 内同文同译去重；`srtTime` 与最短 1200 ms 时长不要回退。
+
+### 翻译与开播门控
+
+- Hy-MT3 必须用官方短模板（中文提示 + 中文目标全称）：无上文用 `将以下文本翻译为{target}，注意只需要输出翻译后的结果，不要额外解释：`；有上文用 `{context}\n参考上面的信息，把下面的文本翻译成{target}，注意不需要翻译上文，也不要额外解释：`。不要再加“影视字幕/引号内一句”等长包装，否则译成英语时模型会把指令本身翻出来。
+- `LlamaServer` 对输出做整句引号清理，并检测提示词残留：命中后改用无上文模板重试一次，仍异常则抛错让 worker 重试，绝不把污染译文写入缓存。`caption.previousSentenceText` 只在上一句结束距当前句开头 ≤8 s 时返回，避免拖动回看后把很远的旧句当上下文。
+- 只要当前模式需要翻译且 MT 模型存在，`START / SEEK / TOGGLE / SETTINGS` 预门控都等待锚点附近第一条字幕的译文（或 12 s 超时）；译文到达后还要满足缓冲 lead 才开播，首条字幕不会以无译文状态闪出。
+- 离线预生成中 `源语言=zh` 且目标为简体中文时直接把 ASR 原文写入译文并跳过后台翻译；仅限 zh→zh，其他语种仍走模型。排队中的翻译任务若 sentence id 已被重识别替换（`cache.hasSentence=false`）必须跳过，避免重复调用。
 
 ### HTP / QNN / 内存
 
@@ -104,7 +112,7 @@ docs/                        模型内存清单、运行测试矩阵
 - 声纹算法回归脚本在 `.cache/test_spk*.py`（用本机 Python 3 运行，样本用项目内或公开音频）；改阈值、窗长、偏移前先跑 40 组拼接/单说话人基线。
 - 真机测试只用项目自带媒体（如 `resources/test/hymvp_zh_long.mp4`、`speech_zh.wav`）和合成测试片，不访问用户 Jellyfin/SMB/偏好/私人媒体；测完清理推送文件、MediaStore 与最近记录。
 - 不向仓库提交程序界面截图/录屏；截图中可能包含 Jellyfin/SMB 地址与账号、私人媒体名、海报、设备序列号/通知栏信息。必须展示时只用项目测试数据并打码敏感区域，截图目录已由 `.gitignore` 排除。
-- 当前遗留：0.5.1/0.5.2 的声纹加载、预算降级、拖动风暴、完整 SRT 图标与导出均未真机验证（设备不在线）；恢复后优先补测 `docs/RUNTIME_TEST_MATRIX.md` 1.9/1.10 所列项。
+- 当前遗留：0.5.7 已在骁龙与天玑测试机覆盖安装 HY/Vox，并以项目测试片、合成交替音色连续语音片验证 `speaker-split` 与拖动后字幕输出（天玑同时验证声纹预算降级后仍正常出卡）；150 s 长片、SRT 导出文件逐条校验尚未在本轮覆盖。超过 5.8 s 的连续无停顿语音跨拖动点时仍可能从块边界切开，这是 ASR 分段上限的已知边界。
 
 ## 6. 常见坑
 

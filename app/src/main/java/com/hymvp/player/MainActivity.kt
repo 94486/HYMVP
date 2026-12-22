@@ -306,6 +306,32 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         return false
     }
 
+    private fun isNearGateAnchor(c: TimedCaption): Boolean {
+        val anchor = preGateAnchorMs
+        return c.startMs <= anchor + adaptiveResumeAheadMs() + 1200L && c.endMs >= anchor - 600L
+    }
+
+    /**
+     * True when translation is displayed and the first caption overlapping the
+     * gate anchor still lacks the active target translation. The opening gate
+     * then waits for that translation so playback never starts with a source-only
+     * first card in bilingual / translation-only modes.
+     */
+    private fun gateAnchorNeedsTranslation(): Boolean {
+        if (!translationOn || !models.hasMt) return false
+        val target = TARGET_LANGS[targetIndex].code
+        val anchor = preGateAnchorMs
+        val lead = adaptiveResumeAheadMs()
+        synchronized(preLock) {
+            for (c in timedCaptions) {
+                if (c.startMs > anchor + lead + 1200L) break
+                if (c.endMs < anchor - 600L) continue
+                return c.translation.isBlank() || c.targetCode != target
+            }
+        }
+        return false
+    }
+
     private fun adaptiveResumeAheadMs(): Long {
         val type = models.resolveAsr(asrChoice)?.type ?: AsrEngineType.SENSEVOICE
         return PerfMetrics.estimatedResumeAheadMs(type, translationOn && models.hasMt)
@@ -841,7 +867,9 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
             if (asrEngineGroup.checkedRadioButtonId != asrId) {
                 asrEngineGroup.check(asrId)
             }
-            btnImportAsr.text = getString(R.string.model_pack_button)
+            btnImportAsr.text = getString(
+                if (models.isModelPackReady) R.string.model_pack_button_ready else R.string.model_pack_button
+            )
             rowImportAsr.visibility = View.VISIBLE
             btnImportAsr.visibility = View.VISIBLE
             btnImportParakeet.visibility = View.GONE
@@ -1116,7 +1144,8 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         }
         val asrText = if (asrSpec != null) "${asrSpec.displayName}（${mb(asrSize)}）" else "未导入"
         val mtText = if (models.hasMt) "${BuildConfig.MT_DISPLAY_NAME}（${mb(models.mtModel.length())}）" else "未导入"
-        val speakerText = if (models.hasSpeaker) " · 声纹已就绪" else " · 声纹未导入"
+        val speakerText = (if (models.hasSpeaker) " · 声纹已就绪" else " · 声纹未导入") +
+            if (qnnSupported) (if (models.hasParakeetQnn) " · NPU 已就绪" else " · NPU 未导入") else ""
         modelStatus.text = when {
             asrSpec != null && models.hasMt -> "语音 $asrText · 翻译 $mtText$speakerText"
             asrSpec != null -> "语音 $asrText 已就绪，还缺翻译模型"
@@ -2503,10 +2532,14 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         val anchorNow = if (::player.isInitialized) player.currentPosition.coerceAtLeast(0L) else startMs
         uiPositionMs = anchorNow
         val coveredTo = cache.coveredUntil(startMs)
+        // A seek into an unprocessed region starts decoding a little earlier than
+        // the target (within the 5.8 s ASR segment cap) so a sentence that began
+        // before the seek point is recognized whole instead of as a clipped tail.
+        val lookbackStart = (startMs - SEEK_CONTEXT_LOOKBACK_MS).coerceAtLeast(0L)
         val asrStart: Long? = when {
-            coveredTo < 0L -> startMs
+            coveredTo < 0L -> if (startMs > 0L) lookbackStart else 0L
             coveredTo >= CaptionTimelineCache.EOF_SENTINEL -> null
-            coveredTo <= startMs + 120L -> startMs
+            coveredTo <= startMs + 120L -> if (startMs > 0L) lookbackStart else 0L
             else -> coveredTo
         }
         preDone = asrStart == null || cache.coversToEof(startMs)
@@ -2522,16 +2555,15 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         }
         chipAsr.setTextColor(if (preReadyCount > 0) accentColor() else dimColor())
 
-        // When the first clause at the playhead comes from cache and its translation
-        // for the newly selected target is still missing, hold the gate for it.
-        if (preGateActive && (preGateKind == PreGateKind.TOGGLE || preGateKind == PreGateKind.SETTINGS) &&
-            translationOn && models.hasMt
-        ) {
-            val first = cache.firstSourceAtOrAfter(anchorNow)
-            val near = first != null && first.startMs <= anchorNow + adaptiveResumeAheadMs() + 800L
-            val missing = near && cache.getTranslation(first!!.sentenceId, TARGET_LANGS[targetIndex].code).isNullOrBlank()
-            preGateAwaitingTranslation = missing
-            if (missing) Log.i(TAG, "pre-gate awaiting cached translation sentence=${first!!.sentenceId}")
+        // Wait for the first translation when translation is part of the active
+        // display mode, including START and SEEK (not only explicit toggles).
+        if (preGateActive) {
+            preGateAwaitingTranslation = gateAnchorNeedsTranslation()
+            preGateGotTranslation = false
+            if (preGateAwaitingTranslation) {
+                val first = synchronized(preLock) { timedCaptions.firstOrNull { isNearGateAnchor(it) } }
+                Log.i(TAG, "pre-gate awaiting cached translation sentence=${first?.sentenceId ?: -1}")
+            }
         }
 
         val mtActive = translationOn && models.hasMt
@@ -2790,19 +2822,20 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         )
         preReadyCount = synchronized(preLock) { timedCaptions.size }
         if (preGateActive) {
-            val anchor = preGateAnchorMs
-            val nearAnchor = unique.startMs <= anchor + adaptiveResumeAheadMs() + 1200L &&
-                unique.endMs >= anchor - 600L
-            if ((preGateKind == PreGateKind.TOGGLE || preGateKind == PreGateKind.SETTINGS) &&
-                nearAnchor && translationOn && models.hasMt && unique.translation.isBlank() && !preGateGotTranslation
-            ) {
-                // User explicitly turned translation on: hold the gate until the
-                // background worker fills the first translation (or timeout).
-                preGateAwaitingTranslation = true
-                Log.i(TAG, "pre-gate awaiting first translation: kind=${preGateKind} id=${unique.id}")
-            } else if (!preGateAwaitingTranslation || preGateGotTranslation) {
-                if (!preGateAwaitingTranslation) maybeReleasePreGate("first-caption")
+            val nearAnchor = isNearGateAnchor(unique)
+            if (nearAnchor && translationOn && models.hasMt) {
+                val target = TARGET_LANGS[targetIndex].code
+                if (unique.translation.isBlank() || unique.targetCode != target) {
+                    if (!preGateAwaitingTranslation) {
+                        Log.i(TAG, "pre-gate awaiting first translation: kind=${preGateKind} id=${unique.id}")
+                    }
+                    preGateAwaitingTranslation = true
+                } else {
+                    preGateAwaitingTranslation = false
+                    preGateGotTranslation = true
+                }
             }
+            if (!preGateAwaitingTranslation) maybeReleasePreGate("first-caption")
         }
         if (playerVisible && captionsOn) {
             if (preGateActive && preGateKind == PreGateKind.UNDERRUN) {
@@ -2853,12 +2886,17 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
             activeTimed = cap
             renderCaption(cap.source, cap.translation, cap.targetLabel)
         }
-        if (preGateActive && (preGateKind == PreGateKind.TOGGLE || preGateKind == PreGateKind.SETTINGS) &&
-            translation.isNotBlank()
-        ) {
-            preGateGotTranslation = true
-            preGateAwaitingTranslation = false
-            maybeReleasePreGate("first-translation")
+        if (preGateActive && translation.isNotBlank()) {
+            val target = TARGET_LANGS[targetIndex].code
+            val affectsGate = targetCode == target && synchronized(preLock) {
+                timedCaptions.any { it.sentenceId == sentenceId && isNearGateAnchor(it) }
+            }
+            if (affectsGate) {
+                preGateGotTranslation = true
+                preGateAwaitingTranslation = false
+                Log.i(TAG, "pre-gate first translation ready sentence=$sentenceId")
+                maybeReleasePreGate("first-translation")
+            }
         }
         refreshSrtReadyIndicator()
     }
@@ -2866,9 +2904,8 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
     private fun onPreFinished(ok: Boolean, message: String) {
         preDone = true
         if (ok) {
-            val awaitingToggleTranslation = preGateActive && preGateAwaitingTranslation &&
-                (preGateKind == PreGateKind.TOGGLE || preGateKind == PreGateKind.SETTINGS)
-            if (!awaitingToggleTranslation) {
+            val awaitingTranslation = preGateActive && preGateAwaitingTranslation
+            if (!awaitingTranslation) {
                 releasePreGate("preprocess-done")
             } else {
                 Log.i(TAG, "preprocess finished; gate still awaiting first translation")
@@ -3714,6 +3751,9 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         // Once the first caption exists, do not wait longer than this soft window
         // for the adaptive look-ahead buffer if the opening has a long silence.
         private const val PRE_GATE_SOFT_WAIT_MS = 700L
+        // Decode look-back used only to recognize a sentence spanning a seek point;
+        // matches the 5.8 s ASR segment cap (with decoder preroll added separately).
+        private const val SEEK_CONTEXT_LOOKBACK_MS = 5800L
         // Streaming-like under-run gate: pause only when playback catches the
         // pre-generated frontier, resume once the adaptive look-ahead is ready.
         private const val PRE_UNDERRUN_PAUSE_MARGIN_MS = 40L

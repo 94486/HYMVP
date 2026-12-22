@@ -20,6 +20,7 @@ import java.net.HttpURLConnection
 import java.net.ServerSocket
 import java.net.URL
 import java.nio.charset.StandardCharsets
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
 enum class MtState { STOPPED, LOADING, READY, ERROR }
@@ -200,11 +201,33 @@ class LlamaServer(
      */
     @Throws(Exception::class)
     override fun translate(request: TranslateRequest, cancel: AtomicBoolean, onDelta: (String) -> Unit): String? {
-        val text = request.text
+        val text = request.text.trim()
         val targetZh = request.targetPromptName
         if (!isReady) throw IllegalStateException(if (error.isNotEmpty()) error else "翻译引擎尚未就绪")
         if (cancel.get()) return null
-        val prompt = buildPrompt(text, targetZh, request.context)
+        if (text.isEmpty()) return ""
+        val primaryPrompt = buildPrompt(text, targetZh, request.context)
+        val raw = requestCompletion(primaryPrompt, cancel, onDelta) ?: return null
+        val cleaned = HyMtPrompt.clean(raw, text)
+        if (!HyMtPrompt.looksLikePromptLeak(cleaned, text)) return cleaned
+        // Never let prompt echo reach the subtitle cache: retry once with the
+        // official no-context template, then fail so the worker retries later.
+        Log.w(TAG, "translation echoed prompt instructions; retrying with plain template")
+        if (cancel.get()) return null
+        val retryRaw = requestCompletion(HyMtPrompt.build(text, targetZh, ""), cancel) { } ?: return null
+        val retry = HyMtPrompt.clean(retryRaw, text)
+        if (HyMtPrompt.looksLikePromptLeak(retry, text)) {
+            throw IllegalStateException("翻译输出包含指令残留")
+        }
+        return retry
+    }
+
+    @Throws(Exception::class)
+    private fun requestCompletion(
+        prompt: String,
+        cancel: AtomicBoolean,
+        onDelta: (String) -> Unit,
+    ): String? {
         val body = JSONObject().apply {
             put("model", "hy-mt3")
             put("messages", JSONArray().put(JSONObject().apply {
@@ -280,15 +303,8 @@ class LlamaServer(
         }
     }
 
-    private fun buildPrompt(text: String, targetZh: String, context: String): String {
-        val ctx = context.trim().take(160)
-        val lead = if (ctx.isNotEmpty()) {
-            "上文台词：${ctx}\n请结合上文，只翻译引号内的一句台词。"
-        } else {
-            "请翻译引号内的一句台词。"
-        }
-        return "这是影视字幕翻译。请将以下文本翻译为${targetZh}，要求自然、简洁、口语化，只输出译文，不要解释：\n${lead}\n“${text}”"
-    }
+    private fun buildPrompt(text: String, targetZh: String, context: String): String =
+        HyMtPrompt.build(text, targetZh, context)
 
     private fun pickPort(): Int {
         return try {
@@ -331,5 +347,67 @@ class LlamaServer(
 
     companion object {
         private const val TAG = "HY-MT"
+    }
+}
+
+/**
+ * Official Hy-MT3 prompt templates (Chinese prompt + Chinese full target name).
+ * Keeping the prompt minimal and instruction-shaped matters: longer custom
+ * wrappers caused Hy-MT3 to translate the instructions themselves when the
+ * target language was English.
+ */
+internal object HyMtPrompt {
+    private const val MAX_CONTEXT_CHARS = 160
+
+    fun build(text: String, targetZh: String, context: String): String {
+        val src = text.trim()
+        val ctx = context.replace(Regex("\\s+"), " ").trim().takeLast(MAX_CONTEXT_CHARS)
+        return if (ctx.isEmpty()) {
+            "将以下文本翻译为${targetZh}，注意只需要输出翻译后的结果，不要额外解释：\n\n${src}"
+        } else {
+            "${ctx}\n参考上面的信息，把下面的文本翻译成${targetZh}，注意不需要翻译上文，也不要额外解释：\n${src}"
+        }
+    }
+
+    /** Removes accidental whole-output quote wrapping without touching inner dialogue quotes. */
+    fun clean(raw: String, source: String): String {
+        val s = raw.replace("\u0000", "").trim()
+        val src = source.trim()
+        val sourceQuoted = src.length >= 2 &&
+            ((src.first() == '"' && src.last() == '"') ||
+                (src.first() == '“' && src.last() == '”') ||
+                (src.first() == '「' && src.last() == '」'))
+        if (!sourceQuoted) {
+            val m = Regex("^[\"“「『]([\\s\\S]*)[\"”」』]$").matchEntire(s)
+            if (m != null) return m.groupValues[1].trim()
+        }
+        return s
+    }
+
+    private val LEAK_PHRASES = listOf(
+        "将以下文本翻译为",
+        "注意只需要输出翻译后的结果",
+        "参考上面的信息，把下面的文本翻译成",
+        "不需要翻译上文",
+        "也不要额外解释",
+        "上文台词",
+        "请翻译引号内的一句台词",
+        "translate the line in quotes",
+        "refer to the above text",
+        "translate the following text",
+        "only output the translated result",
+        "without any additional explanation",
+        "note that you should only output",
+    )
+
+    /** True when the model echoed prompt instructions that were not in the source line. */
+    fun looksLikePromptLeak(output: String, source: String): Boolean {
+        if (output.isBlank()) return false
+        val out = output.lowercase(Locale.ROOT)
+        val src = source.lowercase(Locale.ROOT)
+        return LEAK_PHRASES.any { phrase ->
+            val p = phrase.lowercase(Locale.ROOT)
+            out.contains(p) && !src.contains(p)
+        }
     }
 }

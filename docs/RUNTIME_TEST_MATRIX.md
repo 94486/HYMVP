@@ -200,6 +200,61 @@
 - App 内署名文案与三 flavor `credits` 更新为“开源大模型驱动”，设置/首页可见；模型包逻辑不变。
 - 构建：三 flavor 构建成功（42 s），versionCode 26 / 0.5.4。HY `110,460,440 B` SHA256 `ADED3A5EF4385E50628E757DA03A040E62C89AF2DFB8A6167C28F1DFA8E3FB4B`；Vox 骁龙版 `157,350,921 B` `A74F3631C9396ACC0A0CA112769546E2FE7EA64D047BEFCD7D3A7EEEBBD2EA77`；Vox 天玑版 `67,549,833 B` `ECC5CCF04413BA924FB79EF48F3E86492F10BCB5594B134BC69CE3F59BD63B63`。真机未验证（`adb devices` 为空）。
 
+## 1.13 0.5.5 翻译提示词污染修复与拖动回看整句（2026-12-22）
+
+- Hy-MT3 提示词改为官方短模板（无上文/有上文两套），不再使用自定义“影视字幕/引号内一句”包装；新增整句引号清理与提示词残留检测，异常时用无上文模板重试一次，仍异常则拒收且不写缓存。上下文只在上一句距当前句 ≤8 s 时提供，避免拖动回看后误用陈旧台词。
+- 首字幕门控扩展到 `START / SEEK / TOGGLE / SETTINGS`：需要翻译时等待锚点附近第一条字幕的译文再开播（保留 12 s 超时与缓冲 lead 条件），首条双语字幕不再无译文闪出。
+- 拖动到未处理区域时向前解码回看 5.8 s（对齐 ASR 分段上限），回看音频仅作上下文、不标为已处理；若回看窗口起点位于文件中途，紧贴窗口起点且在拖动点前结束的被截断尾句会被丢弃。片尾句中拖动不再产生“档案。”残句。
+- 构建：三 flavor 成功，versionCode 27 / 0.5.5。HY `110,468,632 B` SHA256 `B6DEAD1266721880CADB60AAD4474B144D8D0DCF46946A72DDEFD55CC60E46D8`；Vox 骁龙版 `157,359,113 B` `18FF86E4EBD1E3146AF7D6019E66A09830F04C8D8A5112A68E0EC369AB200F1C`；Vox 天玑版 `67,558,025 B` `AEF66BACF287EABBF3A930AA24D1CE0598613D4FED07F9388E6AED2C9C0AA73F`。`aapt dump badging` 三版均为 versionCode 27 / 0.5.5。
+- 真机环境：骁龙测试机（SM8650，Android 16）覆盖安装 0.5.5，仅用项目测试片 `hymvp_zh_long.mp4`（23.13 s，5 句中文）；未读取用户偏好、Jellyfin/SMB 或私人媒体，测完已清理推送文件与临时界面 dump。
+
+| 测试项目 | 实测结果 |
+|---|---|
+| HY 基线（目标英语） | 5/5 句识别；首字幕门控 `awaiting first translation -> first-translation` 后才放行，首卡显示时译文已就绪；5 句译文全部正常：`Hello everyone.` / `Welcome to the local subtitles player.` / `Today we're going to test real-time speech recognition and translation.` / `Artificial intelligence is changing the way we watch videos.` / `I hope you like this fully offline solution.`，无提示词残留；`srt-ready` 点亮 |
+| HY 片尾句中拖动（约 20.7 s） | 回看日志 `skip lookback edge fragment 14704-15544ms`，随后整句识别 `17324-20564ms [希望你喜欢这个完全离线的方案。]`；门控 `awaiting first translation kind=SEEK` 等译文 `Hope you like this fully offline solution.` 后释放；无“档案。”残句 |
+| HY 连续拖动风暴（4 次） | 4 次拖动均取消旧会话，最终从 0 扫描得到 5 条字幕、5 条正常译文，`srt-ready` 点亮，无卡死、无提示词泄漏、无 gate bypass |
+| Vox 基线（目标中文） | 5/5 句识别与译出；首门控等首译文后释放；`srt-ready` 点亮 |
+| Vox 片尾句中拖动（约 20.7 s） | 回看丢弃截断尾句 `14704-15544ms`，直接得到完整句 `17324-20564ms`；门控等译文后释放；不再出现旧版 `20127-20567 [档案。]` 残句 |
+| Vox 连续拖动风暴（4 次，最终回到 0） | 每次 seek 正确取消并重启，最终 5 条字幕、`preprocess finished: captions=5`、`srt-ready` 点亮，无卡死或永久漏字幕 |
+| 未覆盖 | 150 s 长片、前 60 s 静音片、SRT 导出文件逐条校验、天玑真机；超过 5.8 s 连续无停顿语音跨拖动点仍可能从分段边界切开 |
+
+## 1.14 0.5.6 收尾优化与双机同步安装（2026-12-22）
+
+- 同语种直通：离线预生成中 `源语言=zh` 且目标为简体中文时直接复用 ASR 原文作为译文，不再调用翻译模型；避免 Hy-MT3 中文到中文的轻微改写（如漏“的”）与无谓耗时。仅限 zh→zh，避免 Parakeet 启发式语种判断在拉丁短句上误跳过翻译。
+- 译文队列清理：重识别替换旧句后，若排队任务对应的 sentence id 已不在时间线缓存中则直接跳过，不再重复翻译已废弃字幕。
+- 界面文案收尾：模型状态行在有 QNN 能力设备上补充“NPU 已就绪/未导入”；模型齐全后导入按钮文案改为“重新导入 / 更新模型包”；三 flavor 的“怎么工作”说明改为“先分段生成字幕，再按句补齐译文 / 等首条译文与缓冲到位再播放”。
+- 构建：三 flavor 成功，versionCode 28 / 0.5.6。HY `110,472,728 B` SHA256 `FE10299721849B33B3734E712C65AD2B5DE88F8AE018D30ACE45668FDEA1F9E4`；Vox 骁龙版 `157,363,209 B` `7B941B83E6DACFEB52405DF855DB395FC140CA1EAF343D29AAB259C24964E7C8`；Vox 天玑版 `67,562,121 B` `FD1DECA7867C3284E0A4F984F6C1C1C073BD1DBB805812F64F528D785F9D193D`。
+- 同步安装：骁龙测试机与天玑测试机的 HY、对应 Vox 版本均已覆盖安装至 0.5.6（versionCode 28），保留原数据与模型；骁龙 Vox 的 QNN 四件套与约 640 MB 首次 context 已就绪。
+- 真机冒烟（均只用项目测试片 `hymvp_zh_long.mp4`，测完清理）：
+
+| 设备 / App | 实测结果 |
+|---|---|
+| 骁龙 Vox 设置页 | “Parakeet v3 · NPU 已就绪”；模型状态行显示“声纹已就绪 · NPU 已就绪”；按钮显示“重新导入 / 更新 VoxTrans 模型包” |
+| 骁龙 Vox QNN | 切换到 NPU 后日志 `preprocess ASR ready (Parakeet v3 · NPU)`、`ASR warm-up done: Parakeet v3 · NPU threads=2`，`files/parakeet_qnn` 生成 encoder/decoder/joiner context；验证后恢复原 SenseVoice 选择 |
+| 骁龙 Vox（中文目标） | 5 句 `same-language target=zh; reuse source`，无 MT 调用，`pre-gate released: first-caption`，`preprocess finished: captions=5`，`srt-ready` |
+| 骁龙 HY（英语目标） | 5 句识别、5 条干净英文译文，首门控等首译文后释放，`srt-ready`，无提示词残留 |
+| 天玑 Vox（英语目标） | 5 句识别并译出：`Hello everyone.` / `Welcome to the local subtitle player.` / `Today we are going to test real-time speech recognition and translation.` / `Artificial intelligence is changing the way we watch videos.` / `I hope you like this completely offline solution.`；`captions=5`、`srt-ready` |
+| 天玑 HY（中文目标） | 5 句 `same-language target=zh; reuse source`，首卡直接带译文释放门控，`captions=5`、`srt-ready`，较 0.5.5 省去 5 次 Hy-MT3 调用 |
+| 未覆盖 | 150 s 长片、前 60 s 静音片、SRT 导出文件逐条校验；超过 5.8 s 连续无停顿语音跨拖动点仍可能从分段边界切开 |
+
+## 1.15 0.5.7 修复声纹切分静默丢字幕（2026-12-23）
+
+- 根因：`speaker-split` 分支把 `audio` 数组内的相对采样下标 `cs/ce` 直接当作毫秒时间戳。正常播放到中段或拖动后，`minEmitMs = asrStart + 120` 已是几万到上百万毫秒，而分块 `cEnd` 只有约 0.3–5.8 s，所有分块都在 `if (cEnd <= minEmitMs) continue` 被静默跳过：ASR 实际已跑完，但没有 `utterance / card / sentence` 输出。长视频播放日志中连续多组 `speaker-split ... chunks=2/3` 后无任何字幕卡，与 23 s 测试片（未触发 speaker-split）全部通过的现象吻合。
+- 修复：分块时间改为 `(segmentArrayStartSample + cs/ce) * 1000 / targetRate`，与普通整句时间口径一致；切点离相邻边界不足 450 ms 时忽略该切点而不是丢弃整块音频；对空白分块与因 `minEmitMs` 跳过的分块补警告日志。空白分块仍不生成假字幕。
+- 性能说明：被丢弃前分块 ASR 已经执行，本次修复只恢复原有输出、卡片和翻译，不增加主要识别开销；真机测试中预处理仍按 45 s lookahead 正常保持领先。
+- 构建：三 flavor 成功，versionCode 29 / 0.5.7。HY `110,476,824 B` SHA256 `F10839209A5E77A880AC0DF2DFA17F97E2C2B6BDC71534C0162709BDC3418107`；Vox 骁龙版 `157,367,305 B` `BADF7CF8EEDDC99470E9287F5454138666985A1FEADE420AA85CD450AF467074`；Vox 天玑版 `67,566,217 B` `346DFF5A776EA6C80687202370D1A1AF58E089D0FF1472199178500B0AB98DEF`。`aapt dump badging` 三版均为 versionCode 29 / 0.5.7。
+- 安装：骁龙测试机（HY + Vox 骁龙版）与天玑测试机（HY + Vox 天玑版）均已覆盖安装 0.5.7（versionCode 29），保留原数据与模型。
+
+真机回归（仅使用项目测试片与合成片，测完已清理设备文件、MediaStore 条目与临时界面 dump）：
+
+| 测试项目 | 实测结果 |
+|---|---|
+| 声纹切分（从头播放） | 20 s 静音前导 + 约 10.9 s 无长停顿的交替音色连续语音。出现 `speaker-split 23740-28740ms chunks=3 cuts=[29440,69760]`，随后依次输出 `utterance 23740-25420ms turnEnd=true`、`25420-27940ms turnEnd=true`、`27940-28740ms turnEnd=false`，3 条均生成 `card/sentence` 并完成翻译，时间范围与音频一致（旧逻辑会落成约 0.5–5 s）；之后普通句继续输出。 |
+| 声纹切分（拖动后） | 89.86 s 测试片前 70 s 为静音，播放约 1.8 s 后拖动到 69.8 s：日志 `from=69822 asrStart=64022`，检出 `speaker-split 73742-78742ms chunks=2 cuts=[25760]`，输出 `73742-75192ms`、`75192-78742ms` 两条（旧逻辑因 `minEmitMs≈64142` 全部跳过），另输出 `79182-80842ms`；播放器按时间显示 `timed caption show #4 pos=73773ms`、`#6 pos=75196ms`、`#8 pos=79174ms`，无空白丢段。 |
+| 无声纹切分基线 | 另一段合成交替语音因停顿被 VAD 分为 8 个短句，未触发 speaker-split，仍走整句 `utterance` 路径，8 条卡片与译文均正常输出；分段正常路径无回归。 |
+| 天玑 Vox 声纹切分 | 同一交替音色测试片：`speaker-split 23740-28740ms chunks=3 cuts=[29440,69760]`，3 块均按 23.7–28.7 s 出卡并完成翻译。声纹检测耗时触发 `speaker-budget level=0->1 reason=hard-cost` 降级，但未影响分块字幕输出，预处理缓冲约 27.7 s。 |
+| 未覆盖 | 150 s 长片、SRT 导出文件逐条校验；超过 5.8 s 连续无停顿语音跨拖动点仍可能从分段边界切开。 |
+
 ## 2. 正常路径性能基线（0.2.7–0.2.8 真机实测）
 
 | 场景 | App / ASR / 翻译 | 首张字幕后可播 | 预生成完成 | 全部字幕译文完成 | 内存观测 | 备注 |

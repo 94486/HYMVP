@@ -153,6 +153,11 @@ class CaptionTimelineCache(
         }
     }
 
+    /** True while the sentence id still exists in the live timeline. */
+    fun hasSentence(sentenceId: Int): Boolean {
+        synchronized(lock) { return sentences.any { it.id == sentenceId } }
+    }
+
     fun getTranslation(sentenceId: Int, targetCode: String): String? {
         synchronized(lock) { return translations["$sentenceId|$targetCode"] }
     }
@@ -167,7 +172,12 @@ class CaptionTimelineCache(
         synchronized(lock) {
             val idx = sentences.indexOfFirst { it.id == sentenceId }
             if (idx <= 0) return ""
-            return sentences[idx - 1].text
+            val cur = sentences[idx]
+            val prev = sentences[idx - 1]
+            // After a seek with look-back, the immediately preceding sentence may
+            // not be cached yet; never feed a stale, far-away line as context.
+            if (cur.startMs - prev.endMs > CONTEXT_MAX_GAP_MS) return ""
+            return prev.text
         }
     }
 
@@ -328,6 +338,7 @@ class CaptionTimelineCache(
          */
         private const val OVERLAP_REMOVE_MIN_MS = 120L
         private const val REBOUND_MATCH_MS = 350L
+        private const val CONTEXT_MAX_GAP_MS = 8_000L
         private const val RANGE_MERGE_GAP_MS = 220L
         private const val MAX_SOURCES = 20_000
 
