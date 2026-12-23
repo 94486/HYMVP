@@ -1,5 +1,10 @@
 # HYMVP — 双本地 Android 字幕播放器
 
+开源地址：https://github.com/94486/HYMVP
+网盘分享：https://pan.quark.cn/s/a0ddf7a1c0c6
+网盘分享：https://pan.baidu.com/s/1oZGwFYKoGf1sYmpvm4IJgw?pwd=cixt 
+
+
 > **开源大模型驱动 · MITNC-1.0**：语音识别、断句、声纹换人与翻译均在本地调用**开源大模型**生成，不依赖闭源云端 AI 服务。项目代码以 [MITNC-1.0](LICENSE)（MIT + NO CLAUDE）许可发布：对除 Anthropic, PBC 及其排除方以外的所有用户保留 MIT 式宽松授权，可自由使用、修改、分发与商用。
 
 纯本地/局域网/媒体服务器播放器，支持实时语音识别字幕、离线翻译、三种字幕显示模式、Jellyfin 影视墙与 SMB 浏览。界面参考 mpv-android；模型权重不随 APK 分发，通过独立离线模型包导入。
