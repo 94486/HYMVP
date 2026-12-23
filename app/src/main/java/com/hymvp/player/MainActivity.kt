@@ -100,6 +100,7 @@ import com.hymvp.player.translate.TranslateRequest
 import com.hymvp.player.translate.TranslationEngine
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.FileNotFoundException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -1354,6 +1355,16 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         list.add(0, RecentItem(uri, currentTitle.ifBlank { "视频" }, pos, System.currentTimeMillis()))
         persistRecents(list)
         lastProgressSaveAt = SystemClock.elapsedRealtime()
+    }
+
+    private fun forgetRecent(uri: String): Boolean {
+        val list = loadRecents()
+        val removed = list.removeAll { it.uri == uri }
+        if (removed) {
+            persistRecents(list)
+            updateRecentUi()
+        }
+        return removed
     }
 
     private fun updateRecentUi() {
@@ -3194,7 +3205,40 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         chipAsr.text = "语音 待机"
         chipAsr.setTextColor(dimColor())
         hideCaptionImmediate()
+        if (isMissingLocalMediaError(error)) {
+            val missingUri = currentUriString
+            closePlayer()
+            if (missingUri != null) forgetRecent(missingUri)
+            showMissingMediaDialog()
+            return
+        }
         showPlaybackErrorDialog(error)
+    }
+
+    private fun isMissingLocalMediaError(error: PlaybackException): Boolean {
+        val raw = currentUriString ?: return false
+        val scheme = runCatching { Uri.parse(raw).scheme?.lowercase() }.getOrNull()
+        if (scheme != "content" && scheme != "file") return false
+        var t: Throwable? = error
+        while (t != null) {
+            if (t is FileNotFoundException) return true
+            t = t.cause
+        }
+        return error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
+    }
+
+    private fun showMissingMediaDialog() {
+        if (errorDialogShowing || isFinishing || isDestroyed) return
+        errorDialogShowing = true
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("文件已不存在")
+            .setMessage("该文件可能已被移动或删除，已从最近播放中移除。请重新选择文件。")
+            .setPositiveButton("重新选择") { _, _ -> pickMedia() }
+            .setNegativeButton("返回首页", null)
+            .setCancelable(true)
+            .create()
+        dialog.setOnDismissListener { errorDialogShowing = false }
+        dialog.show()
     }
 
     private fun showPlaybackErrorDialog(error: PlaybackException) {

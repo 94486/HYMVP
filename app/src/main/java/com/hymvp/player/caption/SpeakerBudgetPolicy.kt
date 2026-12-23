@@ -33,6 +33,41 @@ internal object SpeakerBudgetPolicy {
     const val RECOVER_COST_RATIO = 0.8
     const val RECOVER_MIN_BUFFER_MS = 6_000L
     const val RECOVER_GOOD_STREAK = 8
+    const val FIRST_DETECT_MIN_BUFFER_MS = 6_000L
+    /** First-utterance cuts must leave enough audio for stable short-chunk ASR. */
+    const val FIRST_DETECT_MIN_CHUNK_MS = 1_200L
+
+    /**
+     * The first utterance of a session/seek normally skips CAM++ to keep the
+     * opening caption fast. With healthy lookahead (>= 6 s) detection is
+     * hidden from the viewer and avoids merging the first speaker turn.
+     */
+    fun shouldDetectFirst(bufferAheadMs: Long): Boolean =
+        bufferAheadMs >= FIRST_DETECT_MIN_BUFFER_MS
+
+    /**
+     * Drops first-utterance cuts that would leave a sub-1.2 s chunk. Very short
+     * isolated interjections can be misrecognized (e.g. "是啊" -> "错是的"),
+     * so a merged correct caption is preferable to a split wrong one.
+     */
+    fun filterFirstDetectCuts(
+        cuts: List<Int>,
+        speechFrom: Int,
+        usable: Int,
+        sampleRate: Int = 16_000,
+    ): List<Int> {
+        if (cuts.isEmpty()) return cuts
+        val minSamples = (FIRST_DETECT_MIN_CHUNK_MS * sampleRate / 1000).toInt()
+        val out = ArrayList<Int>(cuts.size)
+        var prev = speechFrom
+        for (c in cuts) {
+            if (c - prev >= minSamples && usable - c >= minSamples) {
+                out.add(c)
+                prev = c
+            }
+        }
+        return out
+    }
 
     fun softBudgetMs(level: Int, audioMs: Long): Long {
         return if (level == FULL) {

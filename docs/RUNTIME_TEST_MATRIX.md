@@ -1,6 +1,6 @@
 # HYMVP 运行场景、故障与冲突实测矩阵
 
-- 版本：**0.5.8 (versionCode 30)**（核心数感知线程预算 + CAM++ 缓冲余量感知预算策略；沿用 0.5.7 speaker-split 时间戳修复、0.5.4 MITNC-1.0 协议与模型包界面说明）
+- 版本：**0.5.9 (versionCode 31)**（首句缓冲感知 CAM++ 检测 + 能量低谷切点吸附 + 失效最近播放清理；沿用 0.5.8 核心数感知线程预算与声纹预算策略、0.5.4 MITNC-1.0 协议与模型包界面说明）
 - 日期：2026-12-23
 - 设备：Lenovo TB710FU（SM8650Q，骁龙 Hexagon HTP v75，Android 16，MemTotal 7,762,528 kB，应用可见 6 个 CPU 核心，3200×2000 横屏）；天玑设备 测试机（MediaTek MT6991，Android 17，1280×2772，520 dpi）
 - 测试媒体：`english_test.wav`（15.011 s 英文语音，VoxNexus-MT-0.6B 译成简体中文）、`hymvp_zh_test.mp4`（16.36 s 中文语音，Hy-MT3-1.8B Hexagon 译成英语）
@@ -267,6 +267,18 @@
   - 8 核天玑 Vox：`preprocess budget: cores=8 hex=false uiReserve=2 camSerialized=true asr=4 mt=2 mtCfg=2 activeCpu=6 mtCpu=true queue=4`，SenseVoice-Small `threads=4`。31.6 s 交替音色测试片 5 条字幕、5 条译文、`srt-ready`；`speaker-budget level=0->1 reason=hard-cost cost=1689ms audio=5000ms buffer=28277ms soft=600ms` 仍按预期立即降级，字幕与译文正常。
   - 8 核天玑 HY：`cores=8 hex=false uiReserve=2 camSerialized=true asr=4 mt=2 mtCfg=2 activeCpu=6 mtCpu=true queue=4`，SenseVoice-Small `threads=4`。23.1 s 中文测试片 5 条字幕、`srt-ready`；`speaker-check none` 耗时 687–985 ms，缓冲充足，无降级。
   - 拖动回归：两台 Vox 打开 90 s 测试片后立即拖动到约 70 s。天玑 `seek 70871ms → preprocess from=70871 asrStart=65071`，`speaker-split 73731-78731ms chunks=3`，输出 5 条字幕与 5 条译文并 `preprocess finished`；骁龙 `seek 67237ms → preprocess from=67237 asrStart=61437`，从 70.0 s 起续跑并输出 4 条字幕、译文完成，无漏卡或旧字幕错序；本次骁龙拖动回归中 CAM++ 仅切出 1 个换人点（3 块退化为 2 块，且第二块首字多带一个“吧”），属于切点判定边界抖动，不影响字幕完整性。
+
+## 1.17 0.5.9 首句检测、切点吸附与失效最近播放清理（2026-12-23）
+
+- P1① 首句 CAM++：启动/拖动后的首句仅在 `bufferAhead >= 6s` 时检测；首句切点任一侧不足 1.2 s 则丢弃（避免孤立语气词被拆出误识别）；首句检测成本小于 `bufferAhead` 时视为命中预读窗口、不计入预算，超窗仍按硬/软预算降级。
+- P1② 切点吸附：`SpeakerCutSnap` 在 rawCut ±600 ms 内提取连续安静低谷（20 ms 帧 / 10 ms 步进），按宽度×深度/距离取前 2 个候选；`SpeakerChangeDetector` 用左右各 800 ms 局部 CAM++ 相似度选真实换人点（相似度接近时取更近 rawCut）。半径从 360 ms 扩到 600 ms，用于覆盖拖动后 CAM++ 网格相位导致 rawCut 提前约 0.4–0.5 s、旧半径够不到真实句间停顿的问题；日志新增 `rawCut`、`snap=[候选(相似度) ...]`。
+- P1③ 失效最近播放：本地 `content://`/`file://` 播放报 `FileNotFoundException` / `ERROR_CODE_IO_FILE_NOT_FOUND` 时，关闭播放并只从 `recents.v1` 移除该 URI，弹“文件已不存在”提示并保留其他最近记录（含 SMB）。0.5.9 骁龙真机已用 MediaStore 删除后的文件验证：提示文案、按钮与“仅移除该条”均符合预期。
+- 单测：三 flavor 全部通过（`ThreadPlanPolicyTest`、`SpeakerBudgetPolicyTest` 9 项、`SpeakerCutSnapTest` 6 项，新增“400 ms 外句间停顿仍被纳入候选”回归用例）。
+- 构建：三 flavor 成功，versionCode 31 / 0.5.9。HY `110,485,016 B` SHA256 `C17CD0E4B5CC443CB2CBC7C43E26D4D551405D4F489F0AC11FFD145AA5950157`；Vox 骁龙版 `157,375,497 B` `6C53A21CC8BCDEB1F4AE7A5B1301F7784F63BD57F9608516CAD30B5BB8D71B74`；Vox 天玑版 `67,574,409 B` `05B5B01C376B4403BF737A89C4DC8F3BC5BE8E4165AC2ECC8EF400AFFF6CD7DD`。`aapt dump badging` 三版均为 versionCode 31 / 0.5.9。
+- 覆盖安装：两台在线设备均安装 `versionCode 31 / 0.5.9` 的 HY 与 Vox（骁龙、天玑 flavor 对应），`dumpsys package` 校验一致。
+  - 6 核骁龙 Vox：最终构建 fresh seek 到 67.755 s。首句 69.995–73.275 s 合并正确；主句 `speaker-CHANGE 180-5160ms pairSim=0.03 aggSim=0.09 rawCut=1630ms cut=1880ms snap=[1880(0.14) 1130(0.43)] embs=18 cost=628ms`；第二换人 `speaker-CHANGE 1880-5160ms pairSim=0.29 aggSim=0.09 rawCut=4130ms cut=4375ms snap=[4375(0.04) 4030(0.10)] embs=15 cost=398ms`；`speaker-split 73735-78715ms chunks=3 cuts=[30080,70000]`；输出“我们出去走走吧。”“好，等我拿上外套就走。”“快点吧。”及对应译文，定时显示在 73.7 s/75.4 s 等位置命中。
+  - 8 核天玑 Vox：连续播放通过；fresh seek 到 67.216 s 时，首句短尾切点被拒绝并合并为“你好，今天天气真不错。是啊。”。主句 `speaker-CHANGE 160-5160ms pairSim=0.08 aggSim=0.12 rawCut=1360ms cut=1860ms snap=[1860(0.21) 1130(0.41)] embs=18 cost=1671ms`；第二换人 `speaker-CHANGE 1860-5160ms pairSim=0.26 aggSim=0.07 rawCut=4360ms cut=4365ms snap=[4365(0.04)] embs=13 cost=1212ms`；`speaker-budget level=0->1 reason=hard-cost cost=2883ms audio=5000ms buffer=10685ms soft=600ms`；`speaker-split 73736-78736ms chunks=3 cuts=[29760,69840]`；三块字幕与译文均正确，定时显示分别为 73.764 s / 75.416 s / 77.963 s，无漏字幕或切进词内。该结果验证了 600 ms 候选半径修复旧版 rawCut=1360 ms 只够到 1590 ms 词内停顿的问题。
+- 说明：HY 0.5.9 仅完成两台设备覆盖安装；本轮未重跑 HY 播放场景（0.5.8 已覆盖，共享代码由单测与 Vox 真机验证）。测试结束后已清理两台设备的测试视频、MediaStore 条目和测试最近播放记录（保留原有用户记录），并删除临时 wav 与测试截图。
 
 ## 2. 正常路径性能基线（0.2.7–0.2.8 真机实测）
 

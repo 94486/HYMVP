@@ -1,6 +1,6 @@
 # HYMVP 开发文档
 
-本文只保留改代码前必须知道的结构、约束和验证流程。版本：0.5.8。
+本文只保留改代码前必须知道的结构、约束和验证流程。版本：0.5.9。
 
 ## 1. 目录与职责
 
@@ -52,8 +52,9 @@ docs/                        模型内存清单、运行测试矩阵
 ### 断句与声纹
 
 - 仅 producer 线程可修改声纹预算等级：`FULL → LIGHT → OFF`。软预算超时只在 `bufferAhead < 6s` 时累计，连续 2 次降级；`hard-cost`（耗时 ≥ 2×软预算）或落后播放立即降级。`LIGHT` 恢复需连续 8 次耗时 ≤0.8×软预算且缓冲 ≥6s。缓冲充足时不因软预算超时丢掉 FULL 断句质量。
-- 每次启动/拖动后的第一句跳过换人检测（仍算 1 次整句 embedding 供合并），避免首字幕延迟。
-- 5.8 s ASR 硬上限与 3 点偏移验证是宿主仿真后的定稿；不要随意恢复 6.2 s 或 5 点偏移。
+- 每次启动/拖动后的首句仅在 `bufferAhead >= 6s` 时执行换人检测（`SpeakerBudgetPolicy.shouldDetectFirst`）；首句检测成本若 `< bufferAhead` 不扣预算，超窗仍按 0.5.8 预算策略降级。首句切点经 `filterFirstDetectCuts` 过滤：任一侧子块不足 1.2 s 的切点丢弃，避免孤立语气词被拆出误识别。
+- 换人切点先由 CAM++ 窗口网格给出 rawCut，再交给 `SpeakerChangeDetector` 在 ±400 ms 偏移验证；`SpeakerCutSnap` 在 rawCut ±600 ms 内找连续安静低谷（20 ms 帧 / 10 ms 步进），按宽度×深度/距离取前 2 个候选，再用左右各 800 ms 局部 CAM++ 相似度选真实换人点（相似度接近取更近 rawCut）。不要退回单帧最低能量；600 ms 半径用于覆盖拖动后 CAM++ 网格相位导致 rawCut 提前约 0.4–0.5 s 的情况。
+- 5.8 s ASR 硬上限与 3 点偏移验证是宿主仿真后的定稿；不要随意恢复 6.2 s 或 5 点偏移。首句换人检测只在缓冲充足时运行，且最多吸收一次“命中预读窗口”的首句成本，不能把短首句固定开销转嫁给后续完整句。
 - 声纹切出的非最后块必须带 `noJoinAfter=true`，禁止句级拼接跨人；检出 cuts 后逐块识别，前一块取消立即停。
 - `speaker-split` 的 `cuts` 是 `audio` 数组内的相对采样下标；计算字幕时间必须加 `segmentArrayStartSample` 转成绝对媒体时间，否则长视频/拖动后会全部被 `minEmitMs` 丢弃。切点离首尾不足 450 ms 时忽略该切点，不能跳过该块音频。
 - 会话开始首句检查 `FULL/LIGHT/OFF` 与最小句长（2.6 s / 3.6 s），别在每句强行跑完整检测。
@@ -63,6 +64,7 @@ docs/                        模型内存清单、运行测试矩阵
 
 - 缓存用 `markProcessed(from,to)` 记录已处理音频区间，`EOF_SENTINEL` 表示到片尾；区间 gap ≤220 ms 自动合并。
 - `recordSentence` 对重叠 >120 ms 的旧卡删除，并复用“文本相同且起始差 ≤350 ms”的旧译文，避免重复字幕和重复翻译。
+- 最近播放中的本地 `content://`/`file://` 文件报 `FileNotFoundException` 或 `ERROR_CODE_IO_FILE_NOT_FOUND` 时，关闭播放并只移除该 URI 的最近记录，弹“文件已不存在”提示；不得清理其他最近记录，远程 SMB/URL 不走该分支。
 - SRT 就绪条件（`MainActivity.computeFullSrtReady`）：
   1. 仅 `preMode && playerVisible`；
   2. `coversWholeTimeline()`（区间覆盖 `[0, EOF]`）且 `sentenceCount() > 0`；
@@ -108,11 +110,11 @@ docs/                        模型内存清单、运行测试矩阵
 
 - 关键日志 TAG：`HY-Main`（主流程/门控/QNN/HTP）、`HY-Preproc`（预生成预算/队列/EOF）、`HY-Speaker`（声纹检测耗时/降级/加载）。
 - 常用过滤：`adb logcat -s HY-Main HY-Preproc HY-Speaker`。
-- 纯策略单元测试在 `app/src/test`（`ThreadPlanPolicyTest` 9 项、`SpeakerBudgetPolicyTest` 7 项），改动线程计划或声纹预算后先跑 `gradlew testHymtDebugUnitTest testVoxnexusDebugUnitTest testVoxdimDebugUnitTest`，再跑 `assemble` 和真机验证。
+- 纯策略单元测试在 `app/src/test`（`ThreadPlanPolicyTest`、`SpeakerBudgetPolicyTest` 9 项、`SpeakerCutSnapTest` 6 项），改动线程计划、声纹预算或切点吸附后先跑 `gradlew testHymtDebugUnitTest testVoxnexusDebugUnitTest testVoxdimDebugUnitTest`，再跑 `assemble` 和真机验证。
 - 声纹算法回归脚本在 `.cache/test_spk*.py`（用本机 Python 3 运行，样本用项目内或公开音频）；改阈值、窗长、偏移前先跑 40 组拼接/单说话人基线。
 - 真机测试只用项目自带媒体（如 `resources/test/hymvp_zh_long.mp4`、`speech_zh.wav`）和合成测试片，不访问用户 Jellyfin/SMB/偏好/私人媒体；测完清理推送文件、MediaStore 与最近记录。
 - 不向仓库提交程序界面截图/录屏；截图中可能包含 Jellyfin/SMB 地址与账号、私人媒体名、海报、设备序列号/通知栏信息。必须展示时只用项目测试数据并打码敏感区域，截图目录已由 `.gitignore` 排除。
-- 当前遗留：0.5.8 已通过三 flavor 单测、构建与两台真机覆盖安装/回归（6 核骁龙与 8 核天玑的 HY、Vox 均验证，结果见 `docs/RUNTIME_TEST_MATRIX.md` 1.16）。已知边界：拖动后首个语音块会跳过 CAM++ 检测（避免首字幕延迟），骁龙一次拖动回归出现切点边界抖动（3 块退化为 2 块、块首多带一个语气词），字幕内容完整但未按说话人完全切开；150 s 长片与低内存压力矩阵仍未覆盖。超过 5.8 s 的连续无停顿语音跨拖动点时仍可能从块边界切开，这是 ASR 分段上限的已知边界。
+- 当前遗留：0.5.9 已通过三 flavor 单测与构建，两台真机 Vox 覆盖安装并完成连续播放/拖动回归；6 核骁龙与 8 核天玑拖动到约 67 s 的 fresh seek 均正确切出 3 块、字幕与译文完整；0.5.9 的失效最近播放清理已在骁龙真机验证。HY 0.5.9 已覆盖安装两台设备，本轮未重跑 HY 播放场景（0.5.8 已覆盖，共享代码由单测覆盖）。已知边界：切点只落在检测到的能量低谷，无停顿的快速抢话可能不切；首句短尾块会被合并；超过 5.8 s 的连续无停顿语音跨拖动点仍可能从块边界切开；150 s 长片与低内存压力矩阵仍未覆盖。详见 `docs/RUNTIME_TEST_MATRIX.md` 1.17。
 
 ## 6. 常见坑
 

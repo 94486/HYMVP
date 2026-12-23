@@ -953,21 +953,41 @@ class OfflineCaptionPreprocessor(
                 val level = speakerLevel
                 val durationMs = (usable - speechFrom) * 1000L / targetRate
                 val minDetectMs = if (level >= 1) LIGHT_MIN_DETECT_MS else 2600L
-                // Skip change detection on the very first utterance after a start /
-                // seek so the opening caption is not delayed by a full 2-stage check.
+                // Skip change detection on the first utterance after a start /
+                // seek only when lookahead is too small to hide its cost; with
+                // >= 6 s buffered, detecting keeps the opening speaker turns
+                // from being merged without delaying the visible caption.
                 val det = detector
-                val doDetect = det != null && det.available && !isFirst &&
+                val allowFirst = !isFirst || SpeakerBudgetPolicy.shouldDetectFirst(bufferAhead)
+                val doDetect = det != null && det.available && allowFirst &&
                     level < 2 && durationMs >= minDetectMs
                 val tDetect = SystemClock.elapsedRealtime()
-                val cuts = if (doDetect) {
+                val rawCuts = if (doDetect) {
                     det!!.detectChangePoints(
                         audio, speechFrom, usable,
                         cancelled = { !running || cancel.get() },
                         fastMode = level >= 1,
                     )
                 } else emptyList()
+                val cuts = if (isFirst && rawCuts.isNotEmpty()) {
+                    SpeakerBudgetPolicy.filterFirstDetectCuts(rawCuts, speechFrom, usable).also {
+                        if (it.size != rawCuts.size) {
+                            Log.i(TAG, "first-detect rejected short chunk cuts=$rawCuts kept=$it")
+                        }
+                    }
+                } else rawCuts
                 if (doDetect) {
-                    onSpeakerDetectCost(SystemClock.elapsedRealtime() - tDetect, durationMs, bufferAhead)
+                    val costMs = SystemClock.elapsedRealtime() - tDetect
+                    // First-utterance detection is a one-off quality prelude gated on
+                    // >= 6 s lookahead. A short opening utterance has a tiny audio
+                    // budget, so charging it would push the following full utterance
+                    // into LIGHT on slower CPUs. Absorb it only while it fits inside
+                    // the already-buffered lookahead.
+                    if (isFirst && costMs < bufferAhead) {
+                        Log.i(TAG, "first-detect cost=${costMs}ms hidden in ${bufferAhead}ms lookahead")
+                    } else {
+                        onSpeakerDetectCost(costMs, durationMs, bufferAhead)
+                    }
                 }
                 if (!running || cancel.get()) return
                 val embLevel = speakerLevel

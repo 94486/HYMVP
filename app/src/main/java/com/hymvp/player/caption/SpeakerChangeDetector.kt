@@ -266,17 +266,51 @@ class SpeakerChangeDetector private constructor(
                 cut = t
             }
         }
-        val elapsed = android.os.SystemClock.elapsedRealtime() - t0
+        val elapsedBeforeSnap = android.os.SystemClock.elapsedRealtime() - t0
         if (cut < 0 || bestAgg > CHANGE_THRESHOLD) {
             Log.i(
                 TAG,
                 "speaker-check none ${from * 1000L / SAMPLE_RATE}-${to * 1000L / SAMPLE_RATE}ms " +
                     "windows=${starts.size} pairSim=${"%.2f".format(bestPairSim)} aggSim=${"%.2f".format(bestAgg)} " +
-                    "embs=$embsUsed${if (fastMode) " fast" else ""} cost=${elapsed}ms",
+                    "embs=$embsUsed${if (fastMode) " fast" else ""} cost=${elapsedBeforeSnap}ms",
             )
             return null
         }
-        var refined = snapToPause(audio, cut, from, to)
+        val rawCut = cut
+        val snapCandidates = SpeakerCutSnap.candidates(audio, cut, from, to, MAX_SNAP_CANDIDATES)
+        var refined: Int? = null
+        val snapTrace = StringBuilder()
+        if (snapCandidates.size == 1) {
+            refined = snapCandidates[0]
+        } else if (snapCandidates.size > 1) {
+            // Energy alone cannot tell a turn pause from a longer sentence-internal
+            // pause (e.g. after a short leading "好，"). Check local left/right
+            // speaker similarity for the top valleys and prefer a real voice change.
+            var bestCand = -1
+            var bestSim = Float.MAX_VALUE
+            for (cand in snapCandidates) {
+                if (cancelled()) return null
+                val lf = maxOf(from, cand - SNAP_SIDE_SAMPLES)
+                val rt = minOf(to, cand + SNAP_SIDE_SAMPLES)
+                if (cand - lf < MIN_EMBED_SAMPLES || rt - cand < MIN_EMBED_SAMPLES) continue
+                embsUsed += 2
+                val le = embedding(audio, lf, cand, cancelled) ?: continue
+                if (cancelled()) return null
+                val re = embedding(audio, cand, rt, cancelled) ?: continue
+                val sim = cosine(le, re)
+                if (snapTrace.isNotEmpty()) snapTrace.append(' ')
+                snapTrace.append("${cand * 1000L / SAMPLE_RATE}(${"%.2f".format(sim)})")
+                val bestDist = if (bestCand >= 0) kotlin.math.abs(bestCand - cut) else Int.MAX_VALUE
+                val better = sim < bestSim - 1e-4 ||
+                    (kotlin.math.abs(sim - bestSim) <= 1e-4 && kotlin.math.abs(cand - cut) < bestDist)
+                if (better) {
+                    bestSim = sim
+                    bestCand = cand
+                }
+            }
+            refined = if (bestCand >= 0) bestCand else snapCandidates[0]
+        }
+        val elapsed = android.os.SystemClock.elapsedRealtime() - t0
         // Ambiguous scores without an actual pause are usually window noise on a
         // single speaker; cutting mid-sentence would hurt ASR more than a miss.
         if (refined == null && bestAgg > PAUSE_GATE_ABOVE) {
@@ -291,36 +325,11 @@ class SpeakerChangeDetector private constructor(
         Log.i(
             TAG,
             "speaker-CHANGE ${from * 1000L / SAMPLE_RATE}-${to * 1000L / SAMPLE_RATE}ms " +
-                "pairSim=${"%.2f".format(bestPairSim)} aggSim=${"%.2f".format(bestAgg)} cut=${cut * 1000L / SAMPLE_RATE}ms " +
-                "refined=${refined != null} embs=$embsUsed${if (fastMode) " fast" else ""} cost=${elapsed}ms",
+                "pairSim=${"%.2f".format(bestPairSim)} aggSim=${"%.2f".format(bestAgg)} " +
+                "rawCut=${rawCut * 1000L / SAMPLE_RATE}ms cut=${cut * 1000L / SAMPLE_RATE}ms " +
+                "refined=${refined != null} snap=[$snapTrace] embs=$embsUsed${if (fastMode) " fast" else ""} cost=${elapsed}ms",
         )
         return cut
-    }
-
-    /** Snaps a boundary to the quietest 20 ms frame within ±320 ms when there is a dip. */
-    private fun snapToPause(audio: FloatArray, cut: Int, from: Int, to: Int): Int? {
-        val radius = 320 * SAMPLE_RATE / 1000
-        val lo = maxOf(from + FRAME_SAMPLES, cut - radius)
-        val hi = minOf(to - FRAME_SAMPLES, cut + radius)
-        if (hi <= lo) return null
-        var bestPos = -1
-        var bestRms = Float.MAX_VALUE
-        var sum = 0.0
-        var count = 0
-        var p = lo
-        while (p + FRAME_SAMPLES <= hi) {
-            val r = rms(audio, p, p + FRAME_SAMPLES)
-            sum += r
-            count++
-            if (r < bestRms) {
-                bestRms = r
-                bestPos = p + FRAME_SAMPLES / 2
-            }
-            p += FRAME_SAMPLES
-        }
-        if (bestPos < 0 || count == 0) return null
-        val mean = (sum / count).toFloat()
-        return if (bestRms < mean * 0.7f) bestPos else null
     }
 
     private fun rms(audio: FloatArray, from: Int, to: Int): Float {
@@ -357,7 +366,6 @@ class SpeakerChangeDetector private constructor(
         private const val SAMPLE_RATE = 16000
         private const val WINDOW_SAMPLES = 1200 * SAMPLE_RATE / 1000   // 1.2 s
         private const val HOP_SAMPLES = 500 * SAMPLE_RATE / 1000       // 0.5 s
-        private const val FRAME_SAMPLES = 320                          // 20 ms
         private const val MIN_EMBED_SAMPLES = 500 * SAMPLE_RATE / 1000
         private const val MIN_UTTERANCE_EMBED_SAMPLES = 800 * SAMPLE_RATE / 1000
         private const val MIN_DETECT_MS = 2600L
@@ -366,6 +374,8 @@ class SpeakerChangeDetector private constructor(
         private const val MAX_PAIR_GAP_SAMPLES = 2600 * SAMPLE_RATE / 1000
         private const val VERIFY_SIDE_SAMPLES = 2400 * SAMPLE_RATE / 1000
         private const val MIN_VERIFY_SIDE_SAMPLES = 500 * SAMPLE_RATE / 1000
+        private const val SNAP_SIDE_SAMPLES = 800 * SAMPLE_RATE / 1000
+        private const val MAX_SNAP_CANDIDATES = 2
         // Host sweep: centre ±0.4 s matches a 0.2 s grid in accuracy on the 40-mix
         // set while cutting verify embeddings from 10 to 6.
         private val REFINE_OFFSET_SAMPLES = intArrayOf(-6400, 0, 6400)

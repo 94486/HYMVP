@@ -1,7 +1,9 @@
 package com.hymvp.player.caption
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SpeakerBudgetPolicyTest {
@@ -128,6 +130,23 @@ class SpeakerBudgetPolicyTest {
         assertEquals(SpeakerBudgetPolicy.FULL, eighth.level)
         assertEquals("recovered", eighth.reason)
         assertEquals(0, eighth.goodStreak)
+    }
+
+    @Test
+    fun firstUtteranceDetectedOnlyWithHealthyBuffer() {
+        assertFalse(SpeakerBudgetPolicy.shouldDetectFirst(5_999))
+        assertTrue(SpeakerBudgetPolicy.shouldDetectFirst(6_000))
+        assertTrue(SpeakerBudgetPolicy.shouldDetectFirst(28_000))
+    }
+
+    @Test
+    fun firstDetectCutsMustLeaveTwelveHundredMillisecondsPerChunk() {
+        // 3.25 s first utterance with a ~0.94 s interjection tail is rejected.
+        assertEquals(emptyList<Int>(), SpeakerBudgetPolicy.filterFirstDetectCuts(listOf(37_000), 0, 52_000))
+        // 4 s utterance with a balanced 2 s + 2 s split is kept.
+        assertEquals(listOf(32_000), SpeakerBudgetPolicy.filterFirstDetectCuts(listOf(32_000), 0, 64_000))
+        // A valid first cut followed by an over-short tail keeps only the first.
+        assertEquals(listOf(24_000), SpeakerBudgetPolicy.filterFirstDetectCuts(listOf(24_000, 64_000), 0, 80_000))
     }
 
     @Test
