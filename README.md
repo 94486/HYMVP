@@ -1,7 +1,7 @@
 # HYMVP — 双本地 Android 字幕播放器
 
-开源地址：https://github.com/94486/HYMVP
 网盘分享：https://pan.quark.cn/s/a0ddf7a1c0c6
+
 网盘分享：https://pan.baidu.com/s/1oZGwFYKoGf1sYmpvm4IJgw?pwd=cixt 
 
 
