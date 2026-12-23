@@ -5,20 +5,13 @@ import android.os.Build
 import com.hymvp.player.BuildConfig
 import java.io.File
 import java.util.Locale
-import kotlin.math.max
-import kotlin.math.min
 
 /**
- * Unified thread budget for ASR + translation on the current device.
+ * Unified thread budget for ASR + CPU translation + CAM++ on the current device.
  *
- * Qualcomm (TB730FU / SM8650Q):
- *   - Hy-MT3 runs on Hexagon HTP (4 CPU threads are only request plumbing), ASR 4.
- *   - VoxNexus is CPU-only; ASR stays 4, VoxNexus gets 4.
- *
- * MediaTek (Dimensity 9400+ / MT6991) or other non-Qualcomm SoCs with CPU MT:
- *   - Keep ASR + MT below the 8-core count so ExoPlayer/UI retains a core:
- *     Parakeet 4 + CPU MT 3 (7 total), SenseVoice 2 + CPU MT 3.
- *   - With translation disabled there is no MT contention, so Parakeet can use 6.
+ * The plan is driven by Runtime.availableProcessors() and engine type rather
+ * than the SoC brand: a 6-core Snapdragon must not receive the same 4+4 split
+ * as an 8-core flagship. See [ThreadPlanPolicy] for the exact reservation rules.
  */
 object ThreadBudget {
     @Volatile private var initialized = false
@@ -90,29 +83,19 @@ object ThreadBudget {
         return translationActive && hasMt && !hexagon
     }
 
-    fun asrThreads(type: AsrEngineType, translationActive: Boolean, hasMt: Boolean): Int {
+    private fun plan(translationActive: Boolean, hasMt: Boolean, asrType: AsrEngineType): ThreadPlan {
         ensureInit()
-        if (type == AsrEngineType.PARAKEET_QNN) return 2
-        val cpuMt = isMtCpuBound(translationActive, hasMt)
-        val raw = when {
-            qualcomm -> 4
-            type == AsrEngineType.PARAKEET -> when {
-                cpuMt -> 4
-                cores >= 8 -> 6
-                cores >= 6 -> 4
-                else -> max(2, min(4, cores))
-            }
-            else -> if (cpuMt) 2 else if (cores >= 6) 4 else max(2, min(4, cores - 1))
-        }
-        // Leave at least one core for the player/UI while CPU MT is active.
-        val maxAllowed = if (cpuMt) max(1, cores - 1) else max(1, cores)
-        return raw.coerceIn(1, min(8, maxAllowed))
+        return ThreadPlanPolicy.compute(cores, asrType, translationActive, hasMt, hexagon)
     }
 
-    /** CPU threads passed to the translation backend. */
+    fun asrThreads(type: AsrEngineType, translationActive: Boolean, hasMt: Boolean): Int {
+        return plan(translationActive, hasMt, type).asrThreads
+    }
+
+    /** CPU threads passed to the translation backend (1 on <6 cores or HTP; 2 otherwise). */
     fun mtThreads(): Int {
         ensureInit()
-        return if (qualcomm) 4 else 3
+        return ThreadPlanPolicy.mtThreads(cores, hexagon)
     }
 
     fun preprocQueueCapacity(translationActive: Boolean, hasMt: Boolean): Int {
@@ -122,8 +105,11 @@ object ThreadBudget {
     fun describe(translationActive: Boolean, hasMt: Boolean, asrType: AsrEngineType): String {
         ensureInit()
         val cpuMt = isMtCpuBound(translationActive, hasMt)
+        val p = plan(translationActive, hasMt, asrType)
         return "soc=${if (qualcomm) "qualcomm" else "other"} cores=$cores hex=$hexagon " +
-            "asr=${asrThreads(asrType, translationActive, hasMt)} mt=${mtThreads()} " +
-            "mtCpu=$cpuMt queue=${preprocQueueCapacity(translationActive, hasMt)}"
+            "uiReserve=${p.uiReserve} camSerialized=true " +
+            "asr=${p.asrThreads} mt=${p.mtThreads} mtCfg=${mtThreads()} " +
+            "activeCpu=${p.activeCpuThreads} mtCpu=$cpuMt " +
+            "queue=${preprocQueueCapacity(translationActive, hasMt)}"
     }
 }

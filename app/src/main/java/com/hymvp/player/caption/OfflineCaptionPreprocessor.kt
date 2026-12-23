@@ -527,47 +527,32 @@ class OfflineCaptionPreprocessor(
     // ------------------------------------------------------------ speaker budget
 
     /**
-     * Cost governor for CAM++ (producer thread only). Detection must never make
-     * preprocessing slower than playback: when a check exceeds its budget twice,
-     * the next utterances use a cheaper mode and eventually fall back to the
-     * legacy no-speaker path. Recovers gradually once the device is comfortable.
+     * Cost governor for CAM++ (producer thread only). See [SpeakerBudgetPolicy]:
+     * soft overruns only degrade when lookahead is low; hard overruns and falling
+     * behind the playhead still degrade immediately. Recovery needs a sustained
+     * low-cost, high-buffer streak so a temporary dip does not pin LIGHT forever.
      */
     private fun onSpeakerDetectCost(costMs: Long, audioMs: Long, bufferAheadMs: Long) {
-        val level = speakerLevel
-        val soft = if (level == 0) {
-            maxOf(FULL_SOFT_MS, (audioMs * 0.12).toLong())
-        } else {
-            maxOf(LIGHT_SOFT_MS, (audioMs * 0.10).toLong())
-        }
-        val hard = costMs >= soft * 2 || bufferAheadMs < -200L
-        var next = level
-        var reason = ""
-        if (costMs > soft) speakerBadStreak++ else speakerBadStreak = 0
-        if (hard) {
-            next = (level + 1).coerceAtMost(2)
-            reason = if (bufferAheadMs < -200L) "behind-playhead" else "hard-cost"
-        } else if (speakerBadStreak >= 2) {
-            next = (level + 1).coerceAtMost(2)
-            reason = "soft-cost"
-        } else if (level == 1 && costMs < soft / 2 && bufferAheadMs > 500L) {
-            speakerGoodStreak++
-            if (speakerGoodStreak >= 8) {
-                next = 0
-                reason = "recovered"
-            }
-        } else if (level == 0) {
-            speakerGoodStreak = 0
-        }
-        if (next != level) {
-            speakerLevel = next
-            speakerBadStreak = 0
-            speakerGoodStreak = 0
+        val oldLevel = speakerLevel
+        val result = SpeakerBudgetPolicy.evaluate(
+            level = oldLevel,
+            badStreak = speakerBadStreak,
+            goodStreak = speakerGoodStreak,
+            costMs = costMs,
+            audioMs = audioMs,
+            bufferAheadMs = bufferAheadMs,
+        )
+        if (result.level != oldLevel) {
             Log.i(
                 TAG,
-                "speaker-budget level=$level->$next reason=$reason cost=${costMs}ms " +
-                    "audio=${audioMs}ms buffer=${bufferAheadMs}ms",
+                "speaker-budget level=$oldLevel->${result.level} reason=${result.reason} cost=${costMs}ms " +
+                    "audio=${audioMs}ms buffer=${bufferAheadMs}ms " +
+                    "soft=${SpeakerBudgetPolicy.softBudgetMs(oldLevel, audioMs)}ms",
             )
         }
+        speakerLevel = result.level
+        speakerBadStreak = result.badStreak
+        speakerGoodStreak = result.goodStreak
     }
 
     private fun maybeRecoverSpeakerFromOff(utteranceIndex: Int, bufferAheadMs: Long) {
@@ -1116,9 +1101,7 @@ class OfflineCaptionPreprocessor(
         private const val LOOKBACK_DETECT_GUARD_MS = 1000L
         private const val LOOKBACK_EDGE_TOLERANCE_MS = 600L
         private const val LOOKBACK_ANCHOR_GUARD_MS = 200L
-        /** Speaker-check soft budgets; twice this (or behind playhead) degrades a level. */
-        private const val FULL_SOFT_MS = 600L
-        private const val LIGHT_SOFT_MS = 400L
+        /** Speaker-check soft budgets live in [SpeakerBudgetPolicy]. */
         private const val LIGHT_MIN_DETECT_MS = 3600L
         private const val OFF_PROBE_EVERY = 16
         /** Max time a new producer waits for the previous native session to close. */

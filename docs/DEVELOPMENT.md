@@ -1,6 +1,6 @@
 # HYMVP 开发文档
 
-本文只保留改代码前必须知道的结构、约束和验证流程。版本：0.5.7。
+本文只保留改代码前必须知道的结构、约束和验证流程。版本：0.5.8。
 
 ## 1. 目录与职责
 
@@ -51,7 +51,7 @@ docs/                        模型内存清单、运行测试矩阵
 
 ### 断句与声纹
 
-- 仅 producer 线程可修改声纹预算等级：`FULL → LIGHT → OFF`；单句超软预算连续 2 次或缓冲为负时降级，恢复需满足连续低耗时和足够缓冲。
+- 仅 producer 线程可修改声纹预算等级：`FULL → LIGHT → OFF`。软预算超时只在 `bufferAhead < 6s` 时累计，连续 2 次降级；`hard-cost`（耗时 ≥ 2×软预算）或落后播放立即降级。`LIGHT` 恢复需连续 8 次耗时 ≤0.8×软预算且缓冲 ≥6s。缓冲充足时不因软预算超时丢掉 FULL 断句质量。
 - 每次启动/拖动后的第一句跳过换人检测（仍算 1 次整句 embedding 供合并），避免首字幕延迟。
 - 5.8 s ASR 硬上限与 3 点偏移验证是宿主仿真后的定稿；不要随意恢复 6.2 s 或 5 点偏移。
 - 声纹切出的非最后块必须带 `noJoinAfter=true`，禁止句级拼接跨人；检出 cuts 后逐块识别，前一块取消立即停。
@@ -83,7 +83,7 @@ docs/                        模型内存清单、运行测试矩阵
 - QNN 初始化可能 native `exit(255)`：保留 `QnnGuard` 的 `init_inflight` 标记、下次启动切 CPU 兜底；保留 `QnnFallbackSession` 同进程 fallback。
 - HY Hexagon 翻译与 Vox QNN 共占 HTP：保留 `HtpArbiter` 互斥广播，避免两个 App 同时持有 HTP 触发 LMK。
 - 预热前可用内存低于 900 MB 跳过自动 NPU 预热并提示；整机内存预算与最低要求见 `docs/MODELS_AND_MEMORY.md`。
-- 线程/队列容量统一走 `ThreadBudget`，不要在调用点硬编码线程数。
+- 线程/队列容量统一走 `ThreadBudget`，不要在调用点硬编码线程数；分配由 `ThreadPlanPolicy` 按 `Runtime.availableProcessors()` 动态计算，不按 SoC 品牌写死。峰值并发按 `ASR + MT` 计，CAM++ 与 ASR 在 producer 线程串行、不额外扣核；只保留 2 个 UI/播放器核心（4–5 核留 1 个）。6 核 SenseVoice+CPU MT 为 ASR 2 + MT 2 = 4 工作线程；HTP 翻译只需 1 个 CPU 线程，因此 6 核 HY 为 ASR 3 + MT 1；8 核 CPU MT 为 ASR 4 + MT 2；CPU 翻译最多 2 线程。
 - 预生成队列有界（容量由 `ThreadBudget.preprocQueueCapacity` 决定），45/90 s lookahead；新增缓存或队列必须有界并响应取消，避免再次出现“字幕处理不过来、拖动后不再生成”。
 
 ### 模型与模型包
@@ -108,11 +108,11 @@ docs/                        模型内存清单、运行测试矩阵
 
 - 关键日志 TAG：`HY-Main`（主流程/门控/QNN/HTP）、`HY-Preproc`（预生成预算/队列/EOF）、`HY-Speaker`（声纹检测耗时/降级/加载）。
 - 常用过滤：`adb logcat -s HY-Main HY-Preproc HY-Speaker`。
-- 无自动化单测；改动后至少跑 `assemble` 编译，再按影响范围做宿主脚本验证或真机验证。
+- 纯策略单元测试在 `app/src/test`（`ThreadPlanPolicyTest` 9 项、`SpeakerBudgetPolicyTest` 7 项），改动线程计划或声纹预算后先跑 `gradlew testHymtDebugUnitTest testVoxnexusDebugUnitTest testVoxdimDebugUnitTest`，再跑 `assemble` 和真机验证。
 - 声纹算法回归脚本在 `.cache/test_spk*.py`（用本机 Python 3 运行，样本用项目内或公开音频）；改阈值、窗长、偏移前先跑 40 组拼接/单说话人基线。
 - 真机测试只用项目自带媒体（如 `resources/test/hymvp_zh_long.mp4`、`speech_zh.wav`）和合成测试片，不访问用户 Jellyfin/SMB/偏好/私人媒体；测完清理推送文件、MediaStore 与最近记录。
 - 不向仓库提交程序界面截图/录屏；截图中可能包含 Jellyfin/SMB 地址与账号、私人媒体名、海报、设备序列号/通知栏信息。必须展示时只用项目测试数据并打码敏感区域，截图目录已由 `.gitignore` 排除。
-- 当前遗留：0.5.7 已在骁龙与天玑测试机覆盖安装 HY/Vox，并以项目测试片、合成交替音色连续语音片验证 `speaker-split` 与拖动后字幕输出（天玑同时验证声纹预算降级后仍正常出卡）；150 s 长片、SRT 导出文件逐条校验尚未在本轮覆盖。超过 5.8 s 的连续无停顿语音跨拖动点时仍可能从块边界切开，这是 ASR 分段上限的已知边界。
+- 当前遗留：0.5.8 已通过三 flavor 单测、构建与两台真机覆盖安装/回归（6 核骁龙与 8 核天玑的 HY、Vox 均验证，结果见 `docs/RUNTIME_TEST_MATRIX.md` 1.16）。已知边界：拖动后首个语音块会跳过 CAM++ 检测（避免首字幕延迟），骁龙一次拖动回归出现切点边界抖动（3 块退化为 2 块、块首多带一个语气词），字幕内容完整但未按说话人完全切开；150 s 长片与低内存压力矩阵仍未覆盖。超过 5.8 s 的连续无停顿语音跨拖动点时仍可能从块边界切开，这是 ASR 分段上限的已知边界。
 
 ## 6. 常见坑
 

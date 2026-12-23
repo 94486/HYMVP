@@ -1,7 +1,7 @@
 # HYMVP 运行场景、故障与冲突实测矩阵
 
-- 版本：**0.5.4 (versionCode 26)**（开源协议更新为 MITNC-1.0（MIT + NO CLAUDE），界面署名与模型列表强调“开源大模型驱动”；沿用 0.5.3 设置页常驻模型包导入入口、0.5.2 完整 SRT 就绪提示/导出加固、0.5.1 拖动安全/性能预算、0.5.0 句级字幕与内部说话人换人切分；保留 0.4.0 三种显示模式、0.3.9 字幕样式、0.3.8 漏字幕修复、0.3.7 Jellyfin 影视墙、0.3.6 预生成门控修复、0.3.5 网络源预生成修复、0.3.4 模型包/安装矩阵与 0.2.8 冲突防护结论）
-- 日期：2026-12-18
+- 版本：**0.5.8 (versionCode 30)**（核心数感知线程预算 + CAM++ 缓冲余量感知预算策略；沿用 0.5.7 speaker-split 时间戳修复、0.5.4 MITNC-1.0 协议与模型包界面说明）
+- 日期：2026-12-23
 - 设备：Lenovo TB710FU（SM8650Q，骁龙 Hexagon HTP v75，Android 16，MemTotal 7,762,528 kB，应用可见 6 个 CPU 核心，3200×2000 横屏）；天玑设备 测试机（MediaTek MT6991，Android 17，1280×2772，520 dpi）
 - 测试媒体：`english_test.wav`（15.011 s 英文语音，VoxNexus-MT-0.6B 译成简体中文）、`hymvp_zh_test.mp4`（16.36 s 中文语音，Hy-MT3-1.8B Hexagon 译成英语）
 - 说明：0.2.x–0.3.3 数据为 TB710FU 真机实测；0.3.4 额外补充天玑 测试机 真机验证（见 1.1）。
@@ -254,6 +254,19 @@
 | 无声纹切分基线 | 另一段合成交替语音因停顿被 VAD 分为 8 个短句，未触发 speaker-split，仍走整句 `utterance` 路径，8 条卡片与译文均正常输出；分段正常路径无回归。 |
 | 天玑 Vox 声纹切分 | 同一交替音色测试片：`speaker-split 23740-28740ms chunks=3 cuts=[29440,69760]`，3 块均按 23.7–28.7 s 出卡并完成翻译。声纹检测耗时触发 `speaker-budget level=0->1 reason=hard-cost` 降级，但未影响分块字幕输出，预处理缓冲约 27.7 s。 |
 | 未覆盖 | 150 s 长片、SRT 导出文件逐条校验；超过 5.8 s 连续无停顿语音跨拖动点仍可能从分段边界切开。 |
+
+## 1.16 0.5.8 核心数感知线程预算与 CAM++ 预算策略（2026-12-23）
+
+- 线程预算：新增纯策略 `ThreadPlanPolicy`，按 `Runtime.availableProcessors()` 动态计算，不再按 SoC 品牌固定 4+4。并发峰值按 `ASR + MT` 计：CAM++ 与 ASR 在 producer 线程串行，不额外扣核；只保留 UI/播放器核心（≥6 核留 2 个，4–5 核留 1 个）。实际可见 6 核骁龙在 SenseVoice + CPU 翻译（Vox/QNN）下为 `asr=2 + mt=2`，共 4 个工作线程、2 个 UI 核心余量；6 核 HY（Hexagon HTP 只需 1 个 CPU 线程）为 `asr=3 + mt=1`；8 核 CPU MT 为 `asr=4 + mt=2`；4 核为 `2+1`。CPU 翻译最多 2 线程，HTP 翻译固定 1 线程。
+- CAM++ 预算：`SpeakerBudgetPolicy` 把软预算降级改为缓冲余量感知——软预算超时仅在 `bufferAhead < 6s` 时累计、连续 2 次才降级；`hard-cost`（耗时 ≥ 2×软预算）或落后播放仍立即降级；缓冲 ≥6s 时吸收软超时并保持 FULL。`LIGHT` 恢复条件为连续 8 次耗时 ≤0.8×软预算且缓冲 ≥6s，避免临时降级后永久停留在快模式。
+- 单测：三 flavor 均运行 `ThreadPlanPolicyTest`（9 项，含 2–12 核×引擎×CPU/HTP 不超配检查）与 `SpeakerBudgetPolicyTest`（7 项），全部通过（每 flavor 16 tests / 0 failures）。
+- 构建：三 flavor 成功，versionCode 30 / 0.5.8。HY `110,472,728 B` SHA256 `B683803B3720B4971FF7F537EF0EAEECEC2176F98DB8B7BB9DA5EA6257B04C9F`；Vox 骁龙版 `157,367,305 B` `632446813F78746538270D40D81E89A0D58EED9513A3D0FF7B4EBBEA300910F0`；Vox 天玑版 `67,562,121 B` `2843145D54FE3BAF0BA5CF562F82A506B13796BF2EBC87FACC330D2D4EF59DDB`。`aapt dump badging` 三版均为 versionCode 30 / 0.5.8。
+- 真机验证（2026-12-23，已完成）：两台在线设备均覆盖安装 `versionCode 30 / 0.5.8`（骁龙：HY + Vox 骁龙版；天玑：HY + Vox 天玑版），`dumpsys package` 校验一致。
+  - 6 核骁龙 Vox：`preprocess budget: cores=6 hex=false uiReserve=2 camSerialized=true asr=2 mt=2 mtCfg=2 activeCpu=4 mtCpu=true queue=4`，SenseVoice-Small `threads=2`。31.6 s 交替音色测试片输出 5 条字幕、`speaker-split 23740-28740ms chunks=3`、5 条译文和 `srt-ready`；`speaker-CHANGE` 耗时 531 ms / 346 ms，缓冲约 28–30 s，全程无 `speaker-budget` 降级日志（软超时被缓冲吸收）。
+  - 6 核骁龙 HY：`preprocess budget: cores=6 hex=true uiReserve=2 camSerialized=true asr=3 mt=1 mtCfg=1 activeCpu=4 mtCpu=false queue=12`，SenseVoice-Small `threads=3`。23.1 s 中文测试片 5 条字幕、5 条译文、`srt-ready`；`speaker-check none` 耗时 386–782 ms，其中 782 ms 超过软预算但缓冲充足，未触发降级。
+  - 8 核天玑 Vox：`preprocess budget: cores=8 hex=false uiReserve=2 camSerialized=true asr=4 mt=2 mtCfg=2 activeCpu=6 mtCpu=true queue=4`，SenseVoice-Small `threads=4`。31.6 s 交替音色测试片 5 条字幕、5 条译文、`srt-ready`；`speaker-budget level=0->1 reason=hard-cost cost=1689ms audio=5000ms buffer=28277ms soft=600ms` 仍按预期立即降级，字幕与译文正常。
+  - 8 核天玑 HY：`cores=8 hex=false uiReserve=2 camSerialized=true asr=4 mt=2 mtCfg=2 activeCpu=6 mtCpu=true queue=4`，SenseVoice-Small `threads=4`。23.1 s 中文测试片 5 条字幕、`srt-ready`；`speaker-check none` 耗时 687–985 ms，缓冲充足，无降级。
+  - 拖动回归：两台 Vox 打开 90 s 测试片后立即拖动到约 70 s。天玑 `seek 70871ms → preprocess from=70871 asrStart=65071`，`speaker-split 73731-78731ms chunks=3`，输出 5 条字幕与 5 条译文并 `preprocess finished`；骁龙 `seek 67237ms → preprocess from=67237 asrStart=61437`，从 70.0 s 起续跑并输出 4 条字幕、译文完成，无漏卡或旧字幕错序；本次骁龙拖动回归中 CAM++ 仅切出 1 个换人点（3 块退化为 2 块，且第二块首字多带一个“吧”），属于切点判定边界抖动，不影响字幕完整性。
 
 ## 2. 正常路径性能基线（0.2.7–0.2.8 真机实测）
 

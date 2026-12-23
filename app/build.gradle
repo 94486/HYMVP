@@ -21,8 +21,8 @@ android {
         hymt {
             dimension "engine"
             applicationId "com.hymvp.player"
-            versionCode 29
-            versionName "0.5.7"
+            versionCode 30
+            versionName "0.5.8"
             buildConfigField "String", "MT_ENGINE", "\"hymt\""
             buildConfigField "String", "MT_MODEL_FILE", "\"Hy-MT3-1.8B-Q4_K_M.gguf\""
             buildConfigField "String", "MT_DISPLAY_NAME", "\"Hy-MT3-1.8B Q4_K_M\""
@@ -34,8 +34,8 @@ android {
         voxnexus {
             dimension "engine"
             applicationId "com.hymvp.vox"
-            versionCode 29
-            versionName "0.5.7"
+            versionCode 30
+            versionName "0.5.8"
             buildConfigField "String", "MT_ENGINE", "\"voxnexus\""
             buildConfigField "String", "MT_MODEL_FILE", "\"VoxNexus-MT-0.6B-Q4_0.gguf\""
             buildConfigField "String", "MT_DISPLAY_NAME", "\"VoxNexus-MT-0.6B Q4_0\""
@@ -47,8 +47,8 @@ android {
         voxdim {
             dimension "engine"
             applicationId "com.hymvp.vox"
-            versionCode 29
-            versionName "0.5.7"
+            versionCode 30
+            versionName "0.5.8"
             buildConfigField "String", "MT_ENGINE", "\"voxnexus\""
             buildConfigField "String", "MT_MODEL_FILE", "\"VoxNexus-MT-0.6B-Q4_0.gguf\""
             buildConfigField "String", "MT_DISPLAY_NAME", "\"VoxNexus-MT-0.6B Q4_0\""
@@ -100,5 +100,6 @@ dependencies {
     // SMB2/3 client for browsing LAN shares and streaming files via a custom DataSource.
     implementation 'eu.agno3.jcifs:jcifs-ng:2.1.10'
     implementation 'org.slf4j:slf4j-nop:1.7.36'
+    testImplementation 'junit:junit:4.13.2'
 }
 
