@@ -85,7 +85,7 @@ object AsrSessionCache {
                     main.removeCallbacks(cur.idleRunnable)
                     destroySession(cur)
                 } else {
-                    Log.w(TAG, "old session still leased after ${EVICT_WAIT_MS}ms; creating new uncached session")
+                    Log.w(TAG, "old session still leased after ${EVICT_WAIT_MS}ms; replacing cache, old destroys on release")
                 }
             }
             val reusable = current
@@ -99,7 +99,12 @@ object AsrSessionCache {
                 val native = synchronized(callLock) { createNativeAsrSession(spec, threads) }
                 val s = Session(key, native)
                 s.leases = 1
-                if (current == null) current = s
+                // The previous session is no longer the cached one even if an old
+                // lease is still draining: its release() destroys it, and the new
+                // session becomes the resident one so repeated acquires cannot pile
+                // up uncached native models.
+                current?.let { main.removeCallbacks(it.idleRunnable) }
+                current = s
                 session = s
             }
             lastKey = key

@@ -82,6 +82,8 @@ private class SenseVoiceNativeSession(
             modelConfig = OfflineModelConfig(
                 senseVoice = OfflineSenseVoiceModelConfig(
                     model = modelPath,
+                    // Keep auto for mixed-language dialogue; spurious language
+                    // flips / noise are filtered after decoding instead.
                     language = "auto",
                     useInverseTextNormalization = true,
                 ),
@@ -100,14 +102,34 @@ private class SenseVoiceNativeSession(
             stream.acceptWaveform(samples, 16000)
             recognizer.decode(stream)
             val r = recognizer.getResult(stream)
-            val rawLang = r.lang.replace("<|", " ").replace("|>", " ").trim().lowercase(Locale.ROOT)
-            val lang = rawLang.split(Regex("\\s+")).firstOrNull {
-                it in setOf("zh", "en", "ja", "ko", "yue", "nospeech")
-            } ?: rawLang.split(Regex("\\s+")).firstOrNull().orEmpty()
-            r.text.trim() to lang
+            val lang = parseSenseVoiceLang(r.lang)
+            val text = SubtitleLanguageGate.cleanText(r.text)
+            // SenseVoice labels background music / applause / laughter with an
+            // event tag instead of speech. Those segments routinely carry a few
+            // hallucinated characters, so never let them reach the caption layer.
+            if (lang == "nospeech" || SubtitleLanguageGate.isNonSpeechEvent(r.event)) {
+                "" to lang.ifEmpty { "nospeech" }
+            } else {
+                text to lang
+            }
         } finally {
             try { stream.release() } catch (_: Throwable) {}
         }
+    }
+
+    private fun parseSenseVoiceLang(raw: String): String {
+        val tokens = raw
+            .replace("<|", " ")
+            .replace("|>", " ")
+            .trim()
+            .lowercase(Locale.ROOT)
+            .split(Regex("\\s+"))
+            .filter { it.isNotEmpty() }
+        return tokens.firstOrNull { it in SENSEVOICE_LANGS } ?: tokens.firstOrNull().orEmpty()
+    }
+
+    private companion object {
+        val SENSEVOICE_LANGS = setOf("zh", "en", "ja", "ko", "yue", "nospeech")
     }
 
     override fun close() {

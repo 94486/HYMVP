@@ -1,5 +1,6 @@
 package com.hymvp.player.asr
 
+import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.C
 import com.hymvp.player.player.PcmPacket
@@ -91,6 +92,8 @@ class StreamingAsrEngine(
     private var emittedFinalForSeq = false
     private val emittedRaw = StringBuilder()
     private var clauseIndex = 0
+    /** Session-level language continuity + noise gate; worker thread only. */
+    private val languageGate = SubtitleLanguageGate()
 
     fun start() {
         if (running) return
@@ -308,9 +311,9 @@ class StreamingAsrEngine(
         val audio = flattenFrames()
         val rec = recognize(audio) ?: return
         val hyp = rec.first
-        if (rec.second.isNotEmpty()) lastLang = rec.second
         lastPartialAtSamples = segmentSamples
         if (hyp.isEmpty()) return
+        if (rec.second.isNotEmpty() && rec.second != "nospeech") lastLang = rec.second
         if (lastHyp.isNotEmpty()) {
             val common = commonPrefixLength(lastHyp, hyp)
             if (common > committed.length) {
@@ -338,9 +341,9 @@ class StreamingAsrEngine(
         val audio = flattenFramesRange(windowStart, segmentSamples)
         val rec = recognize(audio) ?: return
         val hyp = rec.first.trim()
-        if (rec.second.isNotEmpty()) lastLang = rec.second
         lastPartialAtSamples = segmentSamples
         if (hyp.isEmpty()) return
+        if (rec.second.isNotEmpty() && rec.second != "nospeech") lastLang = rec.second
         val tail = tailAfterCommitted(committed, hyp)
         if (tail == null) {
             Log.i(TAG, "para-window seq=$seq no-overlap window=${windowStart / 16000f}-${segmentSamples / 16000f}s hyp=[$hyp]")
@@ -442,9 +445,19 @@ class StreamingAsrEngine(
             emittedRaw.append(raw)
             val clause = raw.trim()
             if (clause.isNotEmpty() && clause.any { it.isLetterOrDigit() }) {
-                clauseIndex++
-                Log.i(TAG, "clause seq=$seq #$clauseIndex final=false [$clause]")
-                listener.onAsrClause(seq, clauseIndex, clause, lastLang, false)
+                val decision = languageGate.evaluate(
+                    text = clause,
+                    rawLang = lastLang,
+                    durationMs = segmentSamples * 1000L / targetRate,
+                    nowMs = SystemClock.elapsedRealtime(),
+                )
+                if (decision.accept) {
+                    clauseIndex++
+                    Log.i(TAG, "clause seq=$seq #$clauseIndex final=false [${decision.text}] lang=${decision.lang}/${decision.reason}")
+                    listener.onAsrClause(seq, clauseIndex, decision.text, decision.lang, false)
+                } else {
+                    Log.i(TAG, "drop clause seq=$seq final=false reason=${decision.reason} rawLang=$lastLang [$clause]")
+                }
             }
         }
     }
@@ -511,7 +524,17 @@ class StreamingAsrEngine(
             }
         }
         if (tail.isEmpty() || tail.none { it.isLetterOrDigit() }) return
-        var rest = tail
+        val decision = languageGate.evaluate(
+            text = tail,
+            rawLang = lastLang,
+            durationMs = segmentSamples * 1000L / targetRate,
+            nowMs = SystemClock.elapsedRealtime(),
+        )
+        if (!decision.accept) {
+            Log.i(TAG, "drop clause seq=$seq final=true reason=${decision.reason} rawLang=$lastLang [$tail]")
+            return
+        }
+        var rest = decision.text
         var guard = 0
         while (rest.isNotEmpty() && guard++ < 8) {
             val cut = if (clauseUnits(rest) > CLAUSE_UNITS * 2.5) {
@@ -520,8 +543,8 @@ class StreamingAsrEngine(
             val piece = rest.substring(0, cut.coerceIn(1, rest.length)).trim()
             if (piece.isNotEmpty() && piece.any { it.isLetterOrDigit() }) {
                 clauseIndex++
-                Log.i(TAG, "clause seq=$seq #$clauseIndex final=true [$piece]")
-                listener.onAsrClause(seq, clauseIndex, piece, lastLang, true)
+                Log.i(TAG, "clause seq=$seq #$clauseIndex final=true [$piece] lang=${decision.lang}/${decision.reason}")
+                listener.onAsrClause(seq, clauseIndex, piece, decision.lang, true)
             }
             rest = rest.substring(cut.coerceIn(1, rest.length)).trimStart()
         }
@@ -553,7 +576,9 @@ class StreamingAsrEngine(
                 val winAudio = if (winStart in 1 until all.size) all.copyOfRange(winStart, usableCount.coerceAtMost(all.size)) else audio
                 val winRec = recognize(winAudio)
                 val winText = winRec?.first?.trim().orEmpty()
-                if (winRec != null && winRec.second.isNotEmpty()) lastLang = winRec.second
+                if (winRec != null && winRec.second.isNotEmpty() && winRec.second != "nospeech") {
+                    lastLang = winRec.second
+                }
                 val tail = if (winText.isNotEmpty()) tailAfterCommitted(committed, winText) else null
                 if (tail != null) {
                     emitFinalTail(committed + tail)
@@ -563,7 +588,7 @@ class StreamingAsrEngine(
             if (!finalized) {
                 val rec = recognize(audio)
                 val text = rec?.first ?: ""
-                if (rec != null && rec.second.isNotEmpty()) lastLang = rec.second
+                if (rec != null && rec.second.isNotEmpty() && rec.second != "nospeech") lastLang = rec.second
                 emitFinalTail(text)
             }
         }

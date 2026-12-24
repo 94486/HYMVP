@@ -1,6 +1,6 @@
 # HYMVP 开发文档
 
-本文只保留改代码前必须知道的结构、约束和验证流程。版本：0.5.9。
+本文只保留改代码前必须知道的结构、约束和验证流程。版本：0.6.0。
 
 ## 1. 目录与职责
 
@@ -60,6 +60,13 @@ docs/                        模型内存清单、运行测试矩阵
 - 会话开始首句检查 `FULL/LIGHT/OFF` 与最小句长（2.6 s / 3.6 s），别在每句强行跑完整检测。
 - UI 不显示说话人标签；声纹结果不进 SRT/日志正文。
 
+### 语言与噪声过滤
+
+- SenseVoice 保持 `language="auto"` 以支持混合语言，不要在识别配置里锁死单一语种。
+- SenseVoice `nospeech` 与非语音 event（BGM / Applause / Laughter / Crying / Sneeze / Breath / Cough）在 native session 直接返回空文本，不进入字幕层。
+- 两条链路的识别结果都经 `SubtitleLanguageGate`（离线 `emitPiece`、实时 `emitStableClauses/emitFinalTail`）：主语言由文本脚本 + 模型标签推断，模型标签与脚本冲突时以脚本为准；主语言确立后，跨脚本且 < 4 reading units 的短结果丢弃（误识别的“네 / はい / the”）；较长外语结果保留，需连续第二句（或 ≥20 units 的长段）才切换主语言，避免单段噪声翻转会话语言；同脚本短变体沿用会话标签，避免翻译源语言抖动；首个弱种子语言（<3 units）遇到 ≥2 units 的实质异语种结果时允许 `reseed`，避免噪声首句锁死主语言。
+- `SubtitleLanguageGate` 同时做语速/信息密度合理性（时长 ≥200 ms 时超过 `max(3, 12 units/s)` 丢弃；时长 ≥2 s 时低于 `0.5 units/s` 丢弃，覆盖 5.8 s 噪声只出 “The.” 的情况）与 8 s 内同一短句重复 3 次判为循环幻觉；阈值调整前先跑 `SubtitleLanguageGateTest` 并确认混合语言场景不被误杀。
+
 ### 缓存与 SRT 完整度
 
 - 缓存用 `markProcessed(from,to)` 记录已处理音频区间，`EOF_SENTINEL` 表示到片尾；区间 gap ≤220 ms 自动合并。
@@ -110,11 +117,11 @@ docs/                        模型内存清单、运行测试矩阵
 
 - 关键日志 TAG：`HY-Main`（主流程/门控/QNN/HTP）、`HY-Preproc`（预生成预算/队列/EOF）、`HY-Speaker`（声纹检测耗时/降级/加载）。
 - 常用过滤：`adb logcat -s HY-Main HY-Preproc HY-Speaker`。
-- 纯策略单元测试在 `app/src/test`（`ThreadPlanPolicyTest`、`SpeakerBudgetPolicyTest` 9 项、`SpeakerCutSnapTest` 6 项），改动线程计划、声纹预算或切点吸附后先跑 `gradlew testHymtDebugUnitTest testVoxnexusDebugUnitTest testVoxdimDebugUnitTest`，再跑 `assemble` 和真机验证。
+- 纯逻辑单元测试在 `app/src/test`（`ThreadPlanPolicyTest`、`SpeakerBudgetPolicyTest` 9 项、`SpeakerCutSnapTest` 6 项、`SubtitleLanguageGateTest` 18 项，以及 `CaptionTimelineCacheTest`、`ClauseSplitterTest`、`CaptionSrtTest`、`HyMtPromptTest`、`AdaptiveRangeCacheTest`），改动线程计划、声纹预算、切点吸附、语言/噪声过滤、断句/时间线缓存/译文复用/SRT 导出或 Hy-MT 提示词后先跑 `gradlew testHymtDebugUnitTest testVoxnexusDebugUnitTest testVoxdimDebugUnitTest`，再跑 `assemble` 和真机验证。
 - 声纹算法回归脚本在 `.cache/test_spk*.py`（用本机 Python 3 运行，样本用项目内或公开音频）；改阈值、窗长、偏移前先跑 40 组拼接/单说话人基线。
 - 真机测试只用项目自带媒体（如 `resources/test/hymvp_zh_long.mp4`、`speech_zh.wav`）和合成测试片，不访问用户 Jellyfin/SMB/偏好/私人媒体；测完清理推送文件、MediaStore 与最近记录。
 - 不向仓库提交程序界面截图/录屏；截图中可能包含 Jellyfin/SMB 地址与账号、私人媒体名、海报、设备序列号/通知栏信息。必须展示时只用项目测试数据并打码敏感区域，截图目录已由 `.gitignore` 排除。
-- 当前遗留：0.5.9 已通过三 flavor 单测与构建，两台真机 Vox 覆盖安装并完成连续播放/拖动回归；6 核骁龙与 8 核天玑拖动到约 67 s 的 fresh seek 均正确切出 3 块、字幕与译文完整；0.5.9 的失效最近播放清理已在骁龙真机验证。HY 0.5.9 已覆盖安装两台设备，本轮未重跑 HY 播放场景（0.5.8 已覆盖，共享代码由单测覆盖）。已知边界：切点只落在检测到的能量低谷，无停顿的快速抢话可能不切；首句短尾块会被合并；超过 5.8 s 的连续无停顿语音跨拖动点仍可能从块边界切开；150 s 长片与低内存压力矩阵仍未覆盖。详见 `docs/RUNTIME_TEST_MATRIX.md` 1.17。
+- 当前遗留：0.6.0 已通过三 flavor 单测与构建；骁龙测试机 TB710FU 已覆盖安装 HY / Vox 0.6.0，完成 HY 离线与实时字幕、合成噪声样本丢弃（`reason=sparse`）、中英混合语言切换（`foreign -> switch`）与 Vox SenseVoice 离线回归；测试后已恢复 Vox 原 QNN 选择并清理测试媒体/最近记录。天玑设备本轮未连接，未复测；150 s 长片与低内存压力矩阵仍未覆盖。详见 `docs/RUNTIME_TEST_MATRIX.md` 1.18。
 
 ## 6. 常见坑
 

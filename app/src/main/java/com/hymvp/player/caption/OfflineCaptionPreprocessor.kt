@@ -7,6 +7,7 @@ import android.util.Log
 import com.hymvp.player.asr.AsrModelSpec
 import com.hymvp.player.asr.OfflineAsrRecognizer
 import com.hymvp.player.asr.PerfMetrics
+import com.hymvp.player.asr.SubtitleLanguageGate
 import com.hymvp.player.asr.createAsrRecognizer
 import com.hymvp.player.player.AudioPcmDecoder
 import com.hymvp.player.translate.TranslateRequest
@@ -105,6 +106,8 @@ class OfflineCaptionPreprocessor(
     private val cancel = AtomicBoolean(false)
     private val finished = AtomicBoolean(false)
     private var started = false
+    /** Session-level language continuity + noise gate; producer thread only. */
+    private val languageGate = SubtitleLanguageGate()
 
     private data class MtTask(
         /** Sentence id: translation is produced once per complete sentence. */
@@ -400,10 +403,19 @@ class OfflineCaptionPreprocessor(
                     val p = pending
                     if (p != null) {
                         if (canJoinSentence(p, obj)) {
+                            // Keep the language of the longer piece so a short
+                            // foreign tail cannot change the source-language hint
+                            // of an otherwise Chinese/English sentence.
+                            val joinedLang = when {
+                                p.lang.isBlank() -> obj.lang
+                                obj.lang.isBlank() -> p.lang
+                                ClauseSplitter.units(p.text) >= ClauseSplitter.units(obj.text) -> p.lang
+                                else -> obj.lang
+                            }
                             val joined = p.copy(
                                 endMs = obj.endMs,
                                 text = joinUtterance(p.text, obj.text),
-                                lang = obj.lang.ifEmpty { p.lang },
+                                lang = joinedLang,
                                 uids = p.uids + obj.uids,
                                 lastEmb = obj.emb ?: p.lastEmb,
                                 lastForcedCut = obj.forcedCut,
@@ -1060,14 +1072,29 @@ class OfflineCaptionPreprocessor(
             noJoinAfter: Boolean = false,
         ) {
             if (text.isBlank()) return
+            val decision = languageGate.evaluate(
+                text = text,
+                rawLang = lang,
+                durationMs = (endMs - startMs).coerceAtLeast(0L),
+                nowMs = startMs,
+            )
+            if (!decision.accept) {
+                Log.i(
+                    TAG,
+                    "drop utterance ${startMs}-${endMs}ms reason=${decision.reason} " +
+                        "rawLang=$lang observed=${decision.observedLang} [$text]",
+                )
+                return
+            }
             val uid = utteranceUid.incrementAndGet()
             registerInflightUtterance(uid, startMs)
             val utt = PreprocUtterance(
-                startMs, endMs, text, lang, listOf(uid), emb, forcedCut, noJoinAfter,
+                startMs, endMs, decision.text, decision.lang, listOf(uid), emb, forcedCut, noJoinAfter,
             )
             Log.i(
                 TAG,
-                "utterance ${startMs}-${endMs}ms forced=$forcedCut turnEnd=$noJoinAfter [$text]",
+                "utterance ${startMs}-${endMs}ms forced=$forcedCut turnEnd=$noJoinAfter " +
+                    "[${decision.text}] lang=${decision.lang}/${decision.reason}",
             )
             offerUtterance(utt)
         }

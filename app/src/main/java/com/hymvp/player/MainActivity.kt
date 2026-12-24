@@ -76,6 +76,7 @@ import com.hymvp.player.asr.QnnSupport
 import com.hymvp.player.asr.StreamingAsrEngine
 import com.hymvp.player.asr.StreamingAsrListener
 import com.hymvp.player.asr.ThreadBudget
+import com.hymvp.player.caption.CaptionSrt
 import com.hymvp.player.caption.CaptionTimelineCache
 import com.hymvp.player.caption.CaptionCoordinator
 import com.hymvp.player.caption.CaptionEntry
@@ -190,7 +191,8 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
     private lateinit var tapProcessor: PcmTapAudioProcessor
     private lateinit var player: ExoPlayer
     private lateinit var coordinator: CaptionCoordinator
-    private var server: TranslationEngine? = null
+    // Read by translation/preprocess workers through serverProvider, written on main.
+    @Volatile private var server: TranslationEngine? = null
     private var asrEngine: StreamingAsrEngine? = null
 
     // Offline caption pre-processing (preferred path for local media).
@@ -1172,7 +1174,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         updateCaptionChips()
     }
 
-    private var serverState = MtState.STOPPED
+    @Volatile private var serverState = MtState.STOPPED
     private fun currentServerState(): MtState = serverState
 
     private fun ensureServer() {
@@ -3379,13 +3381,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         }
     }
 
-    private fun normalizeForCompare(s: String): String {
-        val sb = StringBuilder()
-        for (c in s) {
-            if (c.isLetterOrDigit()) sb.append(c.lowercaseChar())
-        }
-        return sb.toString()
-    }
+    private fun normalizeForCompare(s: String): String = CaptionSrt.normalizeForCompare(s)
 
     private fun hideCaption() {
         if (!::captionHud.isInitialized) return
@@ -3449,31 +3445,6 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         }
     }
 
-    private fun entriesToSrt(entries: List<CaptionEntry>): String {
-        val sb = StringBuilder()
-        var index = 1
-        var lastKey = ""
-        var lastStart = Long.MIN_VALUE
-        // Seeks can add captions slightly out of insertion order around overlap points:
-        // always sort by time, then drop exact/near duplicate cards at the same spot.
-        for (e in entries.sortedWith(compareBy({ it.startMs }, { it.endMs }))) {
-            val src = e.source.trim()
-            val dst = e.translation.trim()
-            if (src.isEmpty() && dst.isEmpty()) continue
-            val key = normalizeForCompare(src) + "|" + normalizeForCompare(dst)
-            if (key == lastKey && kotlin.math.abs(e.startMs - lastStart) <= 400L) continue
-            lastKey = key
-            lastStart = e.startMs
-            val label = TARGET_LANGS.firstOrNull { it.code == e.targetCode }?.label.orEmpty()
-            sb.append(index++).append('\n')
-            sb.append(srtTime(e.startMs)).append(" --> ")
-                .append(srtTime(maxOf(e.endMs, e.startMs + 1200))).append('\n')
-            if (dst.isNotEmpty()) sb.append('[').append(label).append("] ").append(dst).append('\n')
-            sb.append(src).append("\n\n")
-        }
-        return sb.toString().trimEnd() + if (sb.isNotEmpty()) "\n" else ""
-    }
-
     /** Builds export entries from the authoritative timeline cache (not the trimmed log). */
     private fun offlineExportEntries(): List<CaptionEntry> {
         val cache = timelineCache ?: return preLog.toList()
@@ -3489,15 +3460,6 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
                 sentenceId = c.sentenceId,
             )
         }
-    }
-
-    private fun srtTime(ms: Long): String {
-        val t = ms.coerceAtLeast(0)
-        val h = t / 3600000
-        val m = (t % 3600000) / 60000
-        val s = (t % 60000) / 1000
-        val milli = t % 1000
-        return String.format(Locale.US, "%02d:%02d:%02d,%03d", h, m, s, milli)
     }
 
     private fun showLogDialog() {
@@ -3544,7 +3506,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
 
     private fun exportSrt() {
         val entries = if (preMode) offlineExportEntries() else coordinator.entries.toList()
-        val content = entriesToSrt(entries)
+        val content = CaptionSrt.entriesToSrt(entries)
         if (content.isBlank()) {
             toast("还没有可导出的字幕")
             return

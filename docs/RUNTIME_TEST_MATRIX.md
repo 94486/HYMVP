@@ -1,7 +1,7 @@
 # HYMVP 运行场景、故障与冲突实测矩阵
 
-- 版本：**0.5.9 (versionCode 31)**（首句缓冲感知 CAM++ 检测 + 能量低谷切点吸附 + 失效最近播放清理；沿用 0.5.8 核心数感知线程预算与声纹预算策略、0.5.4 MITNC-1.0 协议与模型包界面说明）
-- 日期：2026-12-23
+- 版本：**0.6.0 (versionCode 32)**（字幕语种连续性/噪声抑制 + SRT 逻辑整理；沿用 0.5.9 首句缓冲感知 CAM++ 检测、能量低谷切点吸附与失效最近播放清理）
+- 日期：2026-12-24
 - 设备：Lenovo TB710FU（SM8650Q，骁龙 Hexagon HTP v75，Android 16，MemTotal 7,762,528 kB，应用可见 6 个 CPU 核心，3200×2000 横屏）；天玑设备 测试机（MediaTek MT6991，Android 17，1280×2772，520 dpi）
 - 测试媒体：`english_test.wav`（15.011 s 英文语音，VoxNexus-MT-0.6B 译成简体中文）、`hymvp_zh_test.mp4`（16.36 s 中文语音，Hy-MT3-1.8B Hexagon 译成英语）
 - 说明：0.2.x–0.3.3 数据为 TB710FU 真机实测；0.3.4 额外补充天玑 测试机 真机验证（见 1.1）。
@@ -279,6 +279,28 @@
   - 6 核骁龙 Vox：最终构建 fresh seek 到 67.755 s。首句 69.995–73.275 s 合并正确；主句 `speaker-CHANGE 180-5160ms pairSim=0.03 aggSim=0.09 rawCut=1630ms cut=1880ms snap=[1880(0.14) 1130(0.43)] embs=18 cost=628ms`；第二换人 `speaker-CHANGE 1880-5160ms pairSim=0.29 aggSim=0.09 rawCut=4130ms cut=4375ms snap=[4375(0.04) 4030(0.10)] embs=15 cost=398ms`；`speaker-split 73735-78715ms chunks=3 cuts=[30080,70000]`；输出“我们出去走走吧。”“好，等我拿上外套就走。”“快点吧。”及对应译文，定时显示在 73.7 s/75.4 s 等位置命中。
   - 8 核天玑 Vox：连续播放通过；fresh seek 到 67.216 s 时，首句短尾切点被拒绝并合并为“你好，今天天气真不错。是啊。”。主句 `speaker-CHANGE 160-5160ms pairSim=0.08 aggSim=0.12 rawCut=1360ms cut=1860ms snap=[1860(0.21) 1130(0.41)] embs=18 cost=1671ms`；第二换人 `speaker-CHANGE 1860-5160ms pairSim=0.26 aggSim=0.07 rawCut=4360ms cut=4365ms snap=[4365(0.04)] embs=13 cost=1212ms`；`speaker-budget level=0->1 reason=hard-cost cost=2883ms audio=5000ms buffer=10685ms soft=600ms`；`speaker-split 73736-78736ms chunks=3 cuts=[29760,69840]`；三块字幕与译文均正确，定时显示分别为 73.764 s / 75.416 s / 77.963 s，无漏字幕或切进词内。该结果验证了 600 ms 候选半径修复旧版 rawCut=1360 ms 只够到 1590 ms 词内停顿的问题。
 - 说明：HY 0.5.9 仅完成两台设备覆盖安装；本轮未重跑 HY 播放场景（0.5.8 已覆盖，共享代码由单测与 Vox 真机验证）。测试结束后已清理两台设备的测试视频、MediaStore 条目和测试最近播放记录（保留原有用户记录），并删除临时 wav 与测试截图。
+
+## 1.18 0.6.0 字幕语种连续性、噪声抑制与 SRT 逻辑整理（2026-12-24）
+
+- 语种/噪声过滤：新增 `SubtitleLanguageGate`，SenseVoice 保持 `language="auto"`；`nospeech` 与非语音 event（BGM / Applause / Laughter / Crying / Sneeze / Breath / Cough）在 native session 直接返回空文本。主语言由文本脚本 + 模型标签推断，冲突时以脚本为准；跨脚本且 < 4 reading units 的短碎片丢弃（“네 / はい / the”），较长外语保留但需第二句或 ≥20 units 长段才切换主语言；同脚本短变体沿用会话标签；弱种子语言（<3 units）遇到 ≥2 units 的实质异语种结果时 `reseed`。
+- 噪声兜底：`SubtitleLanguageGate` 增加语速合理性（时长 ≥200 ms 且 > `max(3, 12 units/s)` 丢弃）、低信息密度（时长 ≥2 s 且 < `0.5 units/s` 丢弃）与 8 s 内同一短句重复 3 次判循环幻觉。离线 `emitPiece` 与实时 `emitStableClauses/emitFinalTail` 均接入；句子拼接语言取较长片段的语言，避免短外语尾巴改变翻译源语言提示。
+- 同时包含工作区已有改动：SRT 导出逻辑抽取到 `CaptionSrt`、`ClauseSplitter.allocateTimes` 极端短段下界保护、翻译服务/状态字段 `@Volatile` 可见性修正；行为不变。
+- 单测：三 flavor 全部通过；`SubtitleLanguageGateTest` 18 项，覆盖短碎片丢弃、脚本纠偏、混合语言、切换确认、低密度/语速、弱种子重播种、循环重复与非语音 event。
+- 构建：三 flavor 成功，versionCode 32 / 0.6.0。HY `110,517,784 B` SHA256 `EB0548F0E0FFFE6C7473C161FEDB173415A02C82BDE45D112B6EDA5BEE8D47A`；Vox 骁龙版 `157,408,265 B` `86B9E0B4336B0837C9E4D3AB70D045D5F49748F36FCAF08D83EC95527654E15A`；Vox 天玑版 `67,607,177 B` `97E3477AFC0C4E8E4249A834D7D0EBDAEA7BFCF6FAB0BF6D8158BF0FCE878B2C`。`aapt dump badging` 三版均为 versionCode 32 / 0.6.0。
+- 覆盖安装：TB710FU 已安装 HY 与 Vox 骁龙版 0.6.0（versionCode 32），`dumpsys package` 校验一致。
+
+| 测试项目 | 实测结果 |
+|---|---|
+| HY 离线 `hymvp_zh_long.mp4` | 5/5 句，日志 `lang=zh/seed` + 4×`zh/same`；5 条英文译文正常，`srt-ready` |
+| HY 实时 URL 同片 | 5/5 子句，`lang=zh/seed` + `zh/same`；5 条译文正常，无漏句 |
+| 8 s 合成粉红噪声（离线） | 修复前 5.8 s 段输出 `[The.]` 被当作首句；加入低信息密度判定后日志 `drop utterance 0-5800ms reason=sparse [The.]`，`captions=0` |
+| 8 s 合成粉红噪声（实时 URL） | 部分假设出现 `Yeah.` / `그.`，但未形成字幕子句，无字幕输出 |
+| 中英混合合成片（中文 8 s + 英文 15 s，离线） | 中文 `zh/seed`、`zh/same`；首个英文句 `lang=en/foreign`，第二句 `lang=en/switch`，其后 `en/same`；共 8 句字幕与译文，未误丢 |
+| Vox SenseVoice（临时切换）同片 | 5/5 句 `lang=zh/seed` + `zh/same`，zh→zh 复用原文，`captions=5`、`srt-ready`；测试后已恢复 `asr.engine=parakeet_qnn` |
+| Vox QNN 原配置 | 启动与播放正常；Parakeet 不支持中文，中文样本输出拉丁音译（既有能力边界，不作为 0.6.0 字幕正确性项） |
+
+- 清理：删除 `/sdcard/Download` 测试视频与 MediaStore 行，清理两 App 测试最近播放记录（保留用户记录），恢复 Vox ASR 选择；无应用崩溃。
+- 未覆盖：天玑设备本轮未连接；150 s 长片、低内存与长时间连续播放矩阵未复测。
 
 ## 2. 正常路径性能基线（0.2.7–0.2.8 真机实测）
 

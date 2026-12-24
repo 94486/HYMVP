@@ -224,7 +224,10 @@ object ClauseSplitter {
      */
     fun allocateTimes(startMs: Long, endMs: Long, clauses: List<String>): List<Pair<Long, Long>> {
         if (clauses.isEmpty()) return emptyList()
-        val totalDur = (endMs - startMs).coerceAtLeast(120L)
+        // Guarantee at least 120 ms total and at least 1 ms per card so a zero/very
+        // short ASR segment with several clauses can never make coerceIn throw.
+        val safeEnd = maxOf(endMs, startMs + maxOf(120L, clauses.size.toLong()))
+        val totalDur = safeEnd - startMs
         val weights = clauses.map { pieceWeight(it) }
         val totalWeight = weights.sum().coerceAtLeast(0.001)
         val out = ArrayList<Pair<Long, Long>>(clauses.size)
@@ -233,10 +236,10 @@ object ClauseSplitter {
         for (i in clauses.indices) {
             cursor += weights[i]
             val end = if (i == clauses.lastIndex) {
-                endMs.coerceAtLeast(prevEnd + 1)
+                safeEnd.coerceAtLeast(prevEnd + 1)
             } else {
                 val raw = startMs + (totalDur * (cursor / totalWeight)).toLong()
-                raw.coerceIn(prevEnd + 1, endMs - (clauses.size - 1 - i))
+                raw.coerceIn(prevEnd + 1, safeEnd - (clauses.size - 1 - i))
             }
             out.add(prevEnd to end)
             prevEnd = end

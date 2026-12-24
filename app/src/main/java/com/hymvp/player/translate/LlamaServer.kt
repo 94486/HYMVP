@@ -50,6 +50,9 @@ class LlamaServer(
     val backendId: String get() = backend
     override val lastError: String get() = error
 
+    // start()/stop() are serialized so a retry or HTP-guard release racing the UI
+    // cannot spawn two llama-server processes and leak the overwritten handle.
+    @Synchronized
     override fun start() {
         if (state == MtState.LOADING || state == MtState.READY) return
         val bin = File(context.applicationInfo.nativeLibraryDir, "libllama_server.so")
@@ -156,6 +159,7 @@ class LlamaServer(
         }, "llama-start").start()
     }
 
+    @Synchronized
     override fun stop() {
         generation++
         stopProcess()

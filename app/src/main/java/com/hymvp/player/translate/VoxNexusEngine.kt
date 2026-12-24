@@ -48,6 +48,9 @@ class VoxNexusEngine(
     override val backendLabel: String get() = "VoxNexus CPU"
     override val lastError: String get() = error
 
+    // Serialized like LlamaServer so a retry/release race cannot interleave
+    // state transitions with worker teardown.
+    @Synchronized
     override fun start() {
         if (state == MtState.LOADING || state == MtState.READY) return
         if (!bin.isFile) {
@@ -65,6 +68,7 @@ class VoxNexusEngine(
         emit(MtState.READY, "翻译就绪 · $backendLabel", "cpu")
     }
 
+    @Synchronized
     override fun stop() {
         synchronized(workers) {
             for (w in workers.values) destroyWorker(w)
