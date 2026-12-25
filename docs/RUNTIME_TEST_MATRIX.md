@@ -6,7 +6,7 @@
 - 测试媒体：`english_test.wav`（15.011 s 英文语音，VoxNexus-MT-0.6B 译成简体中文）、`hymvp_zh_test.mp4`（16.36 s 中文语音，Hy-MT3-1.8B Hexagon 译成英语）
 - 说明：0.2.x–0.3.3 数据为 TB710FU 真机实测；0.3.4 额外补充天玑 测试机 真机验证（见 1.1）。
 
-**导航**：§1 按版本由旧到新记录 0.3.0–0.6.3 的逐版验证（最新见 [1.21](#121-063-文档代码注释app-文案与版面优化2026-12-25)）；§2 性能基线；§3 故障注入与自愈；§5 HTP 冲突防护；§6 未覆盖项与下轮建议；§7 原始日志。
+**导航**：§1 按版本由旧到新记录 0.3.0–0.6.3 的逐版验证（最新见 [1.22](#122-063-关于页真机视觉验证2026-12-25)）；§2 性能基线；§3 故障注入与自愈；§5 HTP 冲突防护；§6 未覆盖项与下轮建议；§7 原始日志。
 
 ## 1. 0.3.0–0.3.3 内置模型与首启准备实测
 
@@ -336,7 +336,16 @@
 - 版面：关于页 VoxNexus 要求由整块改为 5 个独立 TextView（条目间距 8 dp）；开源鸣谢由单个长文本改为「模型 / 推理引擎与运行库 / 开源组件」三组小标题 + 正文 + 脚注（`MainActivity.bindAttribution` 统一渲染）；设置页说明文字提至 11.5 sp 并补行距；多义文案拆 key（设置页单选项与播放器按钮、首页入口与设置页标题、手机竖屏与平板横屏空态）。
 - 构建：三 flavor 成功，versionCode 35 / 0.6.3。HY `110,579,297 B` SHA256 `5128E994ED2A1501FFA045F4B7625265628BE1F712C5BA1104376A369023F305`；Vox 骁龙版 `157,469,778 B` `0687A9069D1D57C4F90CFBAE52FFF270AB0DA96332BA0A823C44BCAA8CD1B238`；Vox 天玑版 `67,664,594 B` `0BC291E43984946DBD0C4EDA5CACD6FA0B667EFD2A6089AADFC11B9F029BBEE1`。`aapt dump badging` 三版均为 versionCode 35 / 0.6.3；16 KB 对齐与 debug keystore 签名通过；三 flavor 单元测试 80/80 通过；`aapt dump resources` 抽查新版关于页字符串存在。
 - 已推送 `HYSubtitlePlayer-0.6.3-debug.apk` 与 `VoxTransPlayer-0.6.3-snapdragon-debug.apk` 至 TB710FU `/sdcard/Download`，设备端 SHA256 与本地一致。
-- 真机界面验证：**未完成**（TB710FU 仍锁屏，`mDreamingLockscreen=true`）。待解锁后补测：关于页分组排版与 VoxNexus 5 条要求显示、链接可点、HY 无 VoxNexus 卡片、设置页文案与返回键层级、SMB/Jellyfin 浏览页与对话框文案。
+- 真机界面验证：**未完成**（TB710FU 仍锁屏，`mDreamingLockscreen=true`）。补测结果见 1.22。
+
+## 1.22 0.6.3 关于页真机视觉验证（2026-12-25）
+
+- 设备 TB710FU 已解锁（横屏 3200×2000），安装 0.6.3 的 HY 版（`com.hymvp.player`）与 Vox 天玑版（`com.hymvp.vox`）并逐页检查。
+- 入口：首页页脚“关于与许可 ›”可正常打开关于页；顶部返回箭头与系统返回键均可关闭关于页并回到首页（不退出 Activity）。
+- HY 版：应用信息卡显示“HY 字幕播放器 / 版本 0.6.3 · 35 / 实时语音识别 · 本地翻译 · 全程离线”，不显示 VoxNexus 卡片；「开源鸣谢」按「模型 / 推理引擎与运行库 / 开源组件」三组展示，含 Hy-MT3-1.8B 与 OpenSSL，链接为强调色下划线；底部脚注与作者署名“由 略懂的大龙猫 制作 · MITNC · 本地大模型驱动”正常显示。
+- Vox 天玑版：应用信息卡显示“VoxTrans 字幕播放器 / 版本 0.6.3 · 35 · 天玑版”；「VoxNexus 模型许可」卡片显著展示 **Powered by VoxNexus**，5 条商业使用要求逐条清晰分行、无截断，提供“许可注册 / Gemma 条款”两个按钮与商标脚注；「开源鸣谢」中 VoxNexus-MT-0.6B 指向上方卡片，运行库组含 VoxNexus 推理引擎，组件组不含 OpenSSL，与 flavor 差异一致。
+- 视觉结论：深色卡片层级、分组小标题、行距与链接配色可读性良好；长清单单屏可滚动、无重叠或溢出。本地截图存于 `screenshots/about_hy_top.png`、`about_hy_credits.png`、`about_vox_license.png`、`about_vox_credits.png`（不入库）。
+- 仍未覆盖：鸣谢/VoxNexus 外链的实际浏览器跳转、设置页入口与文案、SMB/Jellyfin 浏览页与对话框文案待补测。
 
 ## 2. 正常路径性能基线（0.2.7–0.2.8 真机实测）
 
