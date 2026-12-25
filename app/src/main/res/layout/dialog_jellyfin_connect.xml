@@ -29,7 +29,7 @@
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:layout_gravity="center"
-                    android:contentDescription="Jellyfin 服务器"
+                    android:contentDescription="@string/server_section"
                     android:src="@drawable/ic_jellyfin_24"
                     android:tint="@color/accent" />
             </FrameLayout>
@@ -45,7 +45,7 @@
                     android:id="@+id/jfDialogTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="登录 Jellyfin 服务器"
+                    android:text="@string/jf_login_title"
                     android:textColor="@color/text"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -54,7 +54,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="密码不会保存"
+                    android:text="@string/jf_login_note"
                     android:textColor="@color/text_dim"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -84,7 +84,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="地址"
+            android:text="@string/field_address"
             android:textColor="@color/text_dim"
             android:textSize="12sp" />
 
@@ -110,7 +110,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="用户名"
+            android:text="@string/field_username"
             android:textColor="@color/text_dim"
             android:textSize="12sp" />
 
@@ -120,7 +120,7 @@
             android:layout_height="46dp"
             android:layout_marginTop="5dp"
             android:background="@drawable/bg_smb_input"
-            android:hint="用户名"
+            android:hint="@string/field_username"
             android:imeOptions="actionNext"
             android:importantForAutofill="no"
             android:inputType="textNoSuggestions"
@@ -136,7 +136,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="密码"
+            android:text="@string/field_password"
             android:textColor="@color/text_dim"
             android:textSize="12sp" />
 
@@ -154,7 +154,7 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:background="@null"
-                android:hint="密码"
+                android:hint="@string/field_password"
                 android:imeOptions="actionDone"
                 android:importantForAutofill="no"
                 android:inputType="textNoSuggestions"
@@ -176,7 +176,7 @@
                 android:gravity="center"
                 android:paddingLeft="12dp"
                 android:paddingRight="14dp"
-                android:text="显示"
+                android:text="@string/field_show_password"
                 android:textColor="@color/accent"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -186,7 +186,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:lineSpacingExtra="2dp"
-            android:text="登录后只加密保存登录令牌，不保存密码。"
+            android:text="@string/jf_login_note_detail"
             android:textColor="@color/text_dim"
             android:textSize="11sp" />
 
@@ -199,7 +199,7 @@
             android:focusable="true"
             android:paddingTop="6dp"
             android:paddingBottom="6dp"
-            android:text="使用 Quick Connect 登录"
+            android:text="@string/jf_quick_connect"
             android:textColor="@color/accent"
             android:textSize="13sp" />
 
@@ -217,7 +217,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="在 Jellyfin 网页或 App 的“快速连接”中输入此码"
+                android:text="@string/jf_quick_connect_hint"
                 android:textColor="@color/text_dim"
                 android:textSize="11sp" />
 
@@ -239,7 +239,7 @@
                 android:layout_marginTop="6dp"
                 android:gravity="center"
                 android:lineSpacingExtra="2dp"
-                android:text="等待在 Jellyfin 中授权…"
+                android:text="@string/jf_waiting_auth"
                 android:textColor="@color/text_dim"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -265,7 +265,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:text="正在登录…"
+                android:text="@string/jf_logging_in"
                 android:textColor="@color/text_dim"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -284,7 +284,7 @@
                 android:layout_height="40dp"
                 android:paddingLeft="20dp"
                 android:paddingRight="20dp"
-                android:text="取消" />
+                android:text="@string/action_cancel" />
 
             <TextView
                 android:id="@+id/btnJfDialogConnect"
@@ -295,7 +295,7 @@
                 android:minWidth="104dp"
                 android:paddingLeft="24dp"
                 android:paddingRight="24dp"
-                android:text="登录" />
+                android:text="@string/jf_action_login" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

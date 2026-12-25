@@ -70,7 +70,7 @@
                     android:layout_width="42dp"
                     android:layout_height="42dp"
                     android:background="@drawable/bg_icon_circle"
-                    android:contentDescription="设置"
+                    android:contentDescription="@string/cd_settings"
                     android:padding="10dp"
                     android:scaleType="centerInside"
                     android:src="@drawable/ic_settings_24"
@@ -306,7 +306,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
                     android:layout_weight="1"
-                    android:text="模型还没准备好"
+                    android:text="@string/model_banner_title"
                     android:textColor="@color/warn"
                     android:textSize="12.5sp" />
 
@@ -350,7 +350,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="字幕与翻译"
+                        android:text="@string/settings_row_title"
                         android:textColor="@color/text"
                         android:textSize="14.5sp"
                         android:textStyle="bold" />
@@ -360,7 +360,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="字幕+翻译 · 译成 中文"
+                        android:text="@string/settings_summary_default"
                         android:textColor="@color/text_dim"
                         android:textSize="11.5sp" />
                 </LinearLayout>
@@ -386,7 +386,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="最近播放"
+                    android:text="@string/recents_title"
                     android:textColor="@color/text"
                     android:textSize="16sp"
                     android:textStyle="bold" />
@@ -404,7 +404,7 @@
                     android:paddingTop="5dp"
                     android:paddingRight="6dp"
                     android:paddingBottom="5dp"
-                    android:text="清空"
+                    android:text="@string/action_clear"
                     android:textColor="@color/text_dim"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -425,7 +425,7 @@
                 android:gravity="center"
                 android:paddingTop="18dp"
                 android:paddingBottom="18dp"
-                android:text="还没有播放记录"
+                android:text="@string/recents_empty"
                 android:textColor="@color/text_dim"
                 android:textSize="12.5sp" />
 
@@ -457,6 +457,24 @@
                 android:text="@string/credits"
                 android:textColor="#5F6B7D"
                 android:textSize="10.5sp" />
+
+            <TextView
+                android:id="@+id/btnAbout"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="6dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingLeft="14dp"
+                android:paddingTop="8dp"
+                android:paddingRight="14dp"
+                android:paddingBottom="8dp"
+                android:text="@string/about_entry"
+                android:textColor="@color/accent"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
         </LinearLayout>
     </ScrollView>
 
@@ -550,7 +568,7 @@
                 android:layout_height="80dp"
                 android:background="@drawable/bg_circle_dark"
                 android:clickable="true"
-                android:contentDescription="播放或暂停"
+                android:contentDescription="@string/cd_play_pause"
                 android:focusable="true"
                 android:padding="21dp"
                 android:scaleType="fitCenter"
@@ -608,7 +626,7 @@
                 android:layout_width="42dp"
                 android:layout_height="42dp"
                 android:background="@drawable/bg_icon_glass"
-                android:contentDescription="返回"
+                android:contentDescription="@string/cd_back"
                 android:padding="10dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_back_24"
@@ -636,7 +654,7 @@
                 android:paddingTop="6dp"
                 android:paddingRight="10dp"
                 android:paddingBottom="6dp"
-                android:text="语音 待机"
+                android:text="@string/chip_asr_standby"
                 android:textColor="@color/accent"
                 android:textSize="11sp" />
 
@@ -650,7 +668,7 @@
                 android:paddingTop="6dp"
                 android:paddingRight="10dp"
                 android:paddingBottom="6dp"
-                android:text="翻译 待机"
+                android:text="@string/chip_mt_standby"
                 android:textColor="@color/accent"
                 android:textSize="11sp" />
 
@@ -660,7 +678,7 @@
                 android:layout_height="42dp"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/bg_icon_glass"
-                android:contentDescription="字幕记录"
+                android:contentDescription="@string/cd_caption_log"
                 android:padding="10dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_list_24"
@@ -672,7 +690,7 @@
                 android:layout_height="42dp"
                 android:layout_marginStart="6dp"
                 android:background="@drawable/bg_icon_glass"
-                android:contentDescription="切换横竖屏"
+                android:contentDescription="@string/cd_orientation"
                 android:padding="10dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_screen_rotation_24"
@@ -684,7 +702,7 @@
                 android:layout_height="42dp"
                 android:layout_marginStart="6dp"
                 android:background="@drawable/bg_icon_glass"
-                android:contentDescription="字幕与翻译设置"
+                android:contentDescription="@string/cd_player_settings"
                 android:padding="10dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_settings_24"
@@ -718,7 +736,7 @@
                     android:layout_width="54dp"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical|start"
-                    android:text="00:00"
+                    android:text="@string/time_placeholder"
                     android:textColor="#FFFFFF"
                     android:textSize="12sp" />
 
@@ -738,7 +756,7 @@
                     android:layout_width="54dp"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical|end"
-                    android:text="00:00"
+                    android:text="@string/time_placeholder"
                     android:textColor="#B8FFFFFF"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -755,7 +773,7 @@
                     android:layout_width="42dp"
                     android:layout_height="42dp"
                     android:background="@drawable/bg_icon_glass"
-                    android:contentDescription="后退 10 秒"
+                    android:contentDescription="@string/cd_back_10"
                     android:padding="8dp"
                     android:scaleType="centerInside"
                     android:src="@drawable/ic_replay_10_24"
@@ -768,7 +786,7 @@
                     android:layout_marginStart="8dp"
                     android:background="@drawable/bg_play_accent_circle"
                     android:clickable="true"
-                    android:contentDescription="播放或暂停"
+                    android:contentDescription="@string/cd_play_pause"
                     android:focusable="true"
                     android:padding="12dp"
                     android:scaleType="fitCenter"
@@ -781,7 +799,7 @@
                     android:layout_height="42dp"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/bg_icon_glass"
-                    android:contentDescription="前进 10 秒"
+                    android:contentDescription="@string/cd_forward_10"
                     android:padding="8dp"
                     android:scaleType="centerInside"
                     android:src="@drawable/ic_forward_10_24"
@@ -797,7 +815,7 @@
                     style="@style/PlayerToolButton"
                     android:drawableTop="@drawable/ic_subtitles_24"
                     android:drawableTint="@color/text"
-                    android:text="字幕+翻译" />
+                    android:text="@string/btn_asr_default" />
 
                 <TextView
                     android:id="@+id/btnTarget"
@@ -805,7 +823,7 @@
                     android:layout_marginStart="7dp"
                     android:drawableTop="@drawable/ic_translate_24"
                     android:drawableTint="@color/text"
-                    android:text="译 中文" />
+                    android:text="@string/btn_target_default" />
 
                 <TextView
                     android:id="@+id/btnResize"
@@ -813,7 +831,7 @@
                     android:layout_marginStart="7dp"
                     android:drawableTop="@drawable/ic_aspect_ratio_24"
                     android:drawableTint="@color/text"
-                    android:text="适应" />
+                    android:text="@string/btn_resize_default" />
             </LinearLayout>
         </LinearLayout>
     </FrameLayout>
@@ -845,7 +863,7 @@
                 android:layout_width="42dp"
                 android:layout_height="42dp"
                 android:background="@drawable/bg_icon_circle"
-                android:contentDescription="返回"
+                android:contentDescription="@string/cd_back"
                 android:padding="10dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_back_24"
@@ -857,7 +875,7 @@
                 android:layout_marginStart="14dp"
                 android:layout_weight="1"
                 android:letterSpacing="0.01"
-                android:text="设置"
+                android:text="@string/settings_title"
                 android:textColor="@color/text"
                 android:textSize="24sp"
                 android:textStyle="bold" />
@@ -905,7 +923,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="10dp"
                             android:layout_weight="1"
-                            android:text="字幕与翻译"
+                            android:text="@string/settings_section_captions"
                             android:textColor="@color/text"
                             android:textSize="16sp"
                             android:textStyle="bold" />
@@ -922,7 +940,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="显示字幕"
+                            android:text="@string/setting_show_captions"
                             android:textColor="@color/text"
                             android:textSize="14.5sp" />
 
@@ -955,7 +973,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="字幕模式"
+                                android:text="@string/setting_caption_mode"
                                 android:textColor="@color/text"
                                 android:textSize="14.5sp" />
 
@@ -963,7 +981,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="字幕：只显示原文；翻译：只显示译文"
+                                android:text="@string/setting_caption_mode_hint"
                                 android:textColor="@color/text_dim"
                                 android:textSize="11.5sp" />
                         </LinearLayout>
@@ -979,17 +997,17 @@
                         <RadioButton
                             android:id="@+id/modeSource"
                             style="@style/TargetRadio"
-                            android:text="字幕（仅原文）" />
+                            android:text="@string/mode_source" />
 
                         <RadioButton
                             android:id="@+id/modeBilingual"
                             style="@style/TargetRadio"
-                            android:text="字幕+翻译" />
+                            android:text="@string/mode_bilingual" />
 
                         <RadioButton
                             android:id="@+id/modeTranslation"
                             style="@style/TargetRadio"
-                            android:text="翻译（仅译文）" />
+                            android:text="@string/mode_translation" />
                     </RadioGroup>
 
                     <View
@@ -1003,7 +1021,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
                         android:letterSpacing="0.04"
-                        android:text="目标语言"
+                        android:text="@string/setting_target_lang"
                         android:textColor="@color/accent"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -1018,36 +1036,37 @@
                         <RadioButton
                             android:id="@+id/target0"
                             style="@style/TargetRadio"
-                            android:text="简体中文" />
+                            android:text="@string/lang_zh_cn" />
 
                         <RadioButton
                             android:id="@+id/target1"
                             style="@style/TargetRadio"
-                            android:text="English" />
+                            android:text="@string/lang_en" />
 
                         <RadioButton
                             android:id="@+id/target2"
                             style="@style/TargetRadio"
-                            android:text="日本語" />
+                            android:text="@string/lang_ja" />
 
                         <RadioButton
                             android:id="@+id/target3"
                             style="@style/TargetRadio"
-                            android:text="한국어" />
+                            android:text="@string/lang_ko" />
 
                         <RadioButton
                             android:id="@+id/target4"
                             style="@style/TargetRadio"
-                            android:text="繁體中文" />
+                            android:text="@string/lang_zh_tw" />
                     </RadioGroup>
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="播放中切换到「字幕+翻译」或「翻译」会从当前位置重新生成译文"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="@string/setting_target_hint"
                         android:textColor="@color/text_dim"
-                        android:textSize="11sp" />
+                        android:textSize="11.5sp" />
                 </LinearLayout>
 
                 <!-- Speech recognition engine selection -->
@@ -1077,7 +1096,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="10dp"
                             android:layout_weight="1"
-                            android:text="语音识别"
+                            android:text="@string/settings_section_asr"
                             android:textColor="@color/text"
                             android:textSize="16sp"
                             android:textStyle="bold" />
@@ -1087,7 +1106,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="SenseVoice 中日韩粤 · Parakeet v3 欧洲语言"
+                        android:text="@string/setting_asr_hint"
                         android:textColor="@color/text_dim"
                         android:textSize="12sp" />
 
@@ -1101,7 +1120,7 @@
                         <RadioButton
                             android:id="@+id/asrAuto"
                             style="@style/TargetRadio"
-                            android:text="自动选择" />
+                            android:text="@string/asr_auto" />
 
                         <RadioButton
                             android:id="@+id/asrSense"
@@ -1126,7 +1145,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:lineSpacingExtra="2dp"
-                        android:text="当前使用 SenseVoice-Small"
+                        android:text="@string/asr_status_default"
                         android:textColor="@color/text_dim"
                         android:textSize="11.5sp" />
                 </LinearLayout>
@@ -1187,7 +1206,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="翻译引擎：等待模型"
+                        android:text="@string/engine_status_waiting"
                         android:textColor="@color/accent"
                         android:textSize="12sp" />
 
@@ -1227,7 +1246,7 @@
                             android:layout_weight="1"
                             android:paddingLeft="8dp"
                             android:paddingRight="8dp"
-                            android:text="导入 Parakeet v3"
+                            android:text="@string/btn_import_parakeet"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -1239,7 +1258,7 @@
                         android:layout_marginTop="8dp"
                         android:paddingLeft="8dp"
                         android:paddingRight="8dp"
-                        android:text="导入 Parakeet NPU 模型（多选 4 个文件）"
+                        android:text="@string/btn_import_parakeet_qnn"
                         android:textSize="12sp"
                         android:visibility="gone" />
 
@@ -1258,7 +1277,7 @@
                             android:layout_weight="1"
                             android:paddingLeft="8dp"
                             android:paddingRight="8dp"
-                            android:text="导入 Hy-MT3 模型"
+                            android:text="@string/btn_import_mt"
                             android:textSize="12sp" />
 
                         <TextView
@@ -1269,7 +1288,7 @@
                             android:layout_weight="1"
                             android:paddingLeft="8dp"
                             android:paddingRight="8dp"
-                            android:text="重新检测"
+                            android:text="@string/btn_recheck_models"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -1280,7 +1299,60 @@
                         android:lineSpacingExtra="3dp"
                         android:text="@string/import_hint"
                         android:textColor="@color/text_dim"
-                        android:textSize="11sp" />
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/settingsAboutRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card_row"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="14dp">
+
+                    <ImageView
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_icon_tile"
+                        android:contentDescription="@null"
+                        android:padding="9dp"
+                        android:src="@drawable/ic_info_24"
+                        android:tint="@color/accent" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/about_title"
+                            android:textColor="@color/text"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/about_row_subtitle"
+                            android:textColor="@color/text_dim"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_chevron_right_24"
+                        android:tint="@color/text_dim" />
                 </LinearLayout>
 
                 <TextView
@@ -1297,6 +1369,368 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:letterSpacing="0.05"
+                    android:text="@string/author_signature"
+                    android:textColor="@color/accent"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+
+    <!-- ================= About ================= -->
+    <LinearLayout
+        android:id="@+id/aboutRoot"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/bg"
+        android:clickable="true"
+        android:focusable="true"
+        android:fitsSystemWindows="true"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="@dimen/page_pad_h"
+            android:paddingTop="16dp"
+            android:paddingRight="@dimen/page_pad_h"
+            android:paddingBottom="8dp">
+
+            <ImageButton
+                android:id="@+id/btnAboutBack"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:background="@drawable/bg_icon_circle"
+                android:contentDescription="@string/cd_back"
+                android:padding="10dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_back_24"
+                android:tint="@color/text" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:letterSpacing="0.01"
+                android:text="@string/about_title"
+                android:textColor="@color/text"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:fillViewport="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingLeft="@dimen/page_pad_h"
+                android:paddingTop="6dp"
+                android:paddingRight="@dimen/page_pad_h"
+                android:paddingBottom="@dimen/page_pad_bottom">
+
+                <!-- App identity -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:padding="20dp">
+
+                    <ImageView
+                        android:layout_width="58dp"
+                        android:layout_height="58dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_logo_mark" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:letterSpacing="0.01"
+                        android:text="@string/app_name"
+                        android:textColor="@color/text"
+                        android:textSize="19sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/aboutVersion"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/text_dim"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center"
+                        android:lineSpacingExtra="2dp"
+                        android:text="@string/home_subtitle"
+                        android:textColor="@color/text_dim"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- VoxNexus model license: shown in Vox flavors only -->
+                <LinearLayout
+                    android:id="@+id/aboutVoxNexusCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="18dp"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_lock_24"
+                            android:tint="@color/accent" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:text="@string/about_voxnexus_title"
+                            android:textColor="@color/text"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:letterSpacing="0.03"
+                        android:text="@string/about_voxnexus_powered"
+                        android:textColor="@color/accent"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="@string/about_voxnexus_summary"
+                        android:textColor="@color/text"
+                        android:textSize="12.5sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:letterSpacing="0.04"
+                        android:text="@string/about_voxnexus_requirements_title"
+                        android:textColor="@color/accent"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+
+                    <!-- 每条要求独立成段，避免长文本挤成一整块 -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="@string/about_voxnexus_req_1"
+                        android:textColor="@color/text_dim"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="@string/about_voxnexus_req_2"
+                        android:textColor="@color/text_dim"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="@string/about_voxnexus_req_3"
+                        android:textColor="@color/text_dim"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="@string/about_voxnexus_req_4"
+                        android:textColor="@color/text_dim"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="@string/about_voxnexus_req_5"
+                        android:textColor="@color/text_dim"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/btnVoxRegister"
+                            style="@style/PillButton"
+                            android:layout_height="36dp"
+                            android:text="@string/about_voxnexus_register"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/btnVoxGemma"
+                            style="@style/PillButton"
+                            android:layout_height="36dp"
+                            android:layout_marginStart="8dp"
+                            android:text="@string/about_voxnexus_gemma"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="@string/about_voxnexus_footnote"
+                        android:textColor="@color/text_dim"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <!-- 开源鸣谢：只列名称、许可与链接；分组展示，完整许可文本随发布材料提供 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_info_24"
+                            android:tint="@color/accent" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:text="@string/about_attributions_title"
+                            android:textColor="@color/text"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:letterSpacing="0.04"
+                        android:text="@string/about_attr_models_title"
+                        android:textColor="@color/accent"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/aboutAttrModels"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="3dp"
+                        android:textColor="@color/text_dim"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:letterSpacing="0.04"
+                        android:text="@string/about_attr_engines_title"
+                        android:textColor="@color/accent"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/aboutAttrEngines"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="3dp"
+                        android:textColor="@color/text_dim"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:letterSpacing="0.04"
+                        android:text="@string/about_attr_components_title"
+                        android:textColor="@color/accent"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/aboutAttrComponents"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="3dp"
+                        android:textColor="@color/text_dim"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="@string/about_attr_footnote"
+                        android:textColor="@color/text_dim"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/aboutAuthor"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
                     android:gravity="center"
                     android:letterSpacing="0.05"
                     android:text="@string/author_signature"

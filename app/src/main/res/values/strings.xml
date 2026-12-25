@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- 应用与首页 -->
     <string name="app_name">HY 字幕播放器</string>
-    <string name="home_badge">HY</string>
     <string name="home_title">HY 字幕播放器</string>
     <string name="home_subtitle">实时语音识别 · 本地翻译 · 全程离线</string>
-    <string name="import_hint">下载对应模型包并导入，即可离线使用。\n模型包导入后可删除压缩包释放空间。</string>
-    <string name="how_title">实时字幕怎么工作</string>
-    <string name="how_it_works">• 本地、SMB 和 Jellyfin Direct Play 会先分段生成字幕，原文先显示，译文随后补齐\n• 按完整句子切换字幕，不会半秒一跳\n• 开头和拖动进度后会等字幕缓冲到位再继续播放\n• SenseVoice-Small / Parakeet v3 负责识别，Hy-MT3-1.8B 负责离线翻译</string>
-    <string name="author_name">略懂的大龙猫</string>
-    <string name="author_signature">由 略懂的大龙猫 制作 · MITNC · 开源大模型驱动</string>
+    <string name="home_tagline">实时字幕 · 离线翻译</string>
+    <string name="author_signature">由 略懂的大龙猫 制作 · MITNC · 本地大模型驱动</string>
     <string name="credits">SenseVoice-Small · Parakeet v3 · Hy-MT3-1.8B · sherpa-onnx / llama.cpp</string>
     <string name="srt_prefix">HY字幕</string>
-    <string name="home_tagline">本地字幕播放器</string>
     <string name="hero_kicker">本地运行</string>
     <string name="hero_title">选一部片子，开始播放</string>
     <string name="hero_subtitle">字幕识别和翻译，都在本机完成。</string>
@@ -19,9 +15,146 @@
     <string name="btn_open_url">网络链接</string>
     <string name="btn_open_smb">SMB 共享</string>
     <string name="btn_open_jellyfin">Jellyfin</string>
+
+    <!-- 模型与导入 -->
     <string name="models_title">离线模型</string>
     <string name="models_subtitle">选择离线模型包（.zip）导入；已有模型也可随时重新导入更新，校验通过后覆盖</string>
     <string name="model_pack_button">导入 / 更新模型包（.zip）</string>
     <string name="model_pack_button_ready">重新导入 / 更新模型包（.zip）</string>
     <string name="model_checking">正在检查模型…</string>
+    <string name="import_hint">下载对应模型包并导入，即可离线使用。\n模型包导入后可删除压缩包释放空间。</string>
+    <string name="model_banner_title">模型还没准备好</string>
+    <string name="btn_import_parakeet">导入 Parakeet v3</string>
+    <string name="btn_import_parakeet_qnn">导入 NPU 模型（多选 4 个文件）</string>
+    <string name="btn_import_mt">导入 Hy-MT3 模型</string>
+    <string name="btn_recheck_models">重新检测</string>
+    <string name="engine_status_waiting">翻译引擎：等待模型</string>
+    <string name="asr_status_default">当前使用 SenseVoice-Small</string>
+
+    <!-- 首页状态与最近播放 -->
+    <string name="settings_row_title">字幕与翻译</string>
+    <string name="settings_summary_default">字幕+翻译 · 译成 中文</string>
+    <string name="recents_title">最近播放</string>
+    <string name="recents_empty">还没有播放记录</string>
+    <string name="action_clear">清空</string>
+
+    <!-- 播放器 -->
+    <string name="chip_asr_standby">语音 待机</string>
+    <string name="chip_mt_standby">翻译 待机</string>
+    <string name="btn_asr_default">字幕+翻译</string>
+    <string name="btn_target_default">译 中文</string>
+    <string name="btn_resize_default">适应</string>
+    <string name="time_placeholder">00:00</string>
+
+    <!-- 设置页 -->
+    <string name="settings_title">设置</string>
+    <string name="settings_section_captions">字幕与翻译</string>
+    <string name="setting_show_captions">显示字幕</string>
+    <string name="setting_caption_mode">字幕模式</string>
+    <string name="setting_caption_mode_hint">三种模式：仅原文 / 原文 + 译文 / 仅译文</string>
+    <string name="mode_source">字幕（仅原文）</string>
+    <string name="mode_bilingual">原文 + 译文</string>
+    <string name="mode_translation">翻译（仅译文）</string>
+    <string name="setting_target_lang">目标语言</string>
+    <string name="setting_target_hint">播放中切换模式或目标语言，将从当前位置重新生成译文</string>
+    <string name="lang_zh_cn">简体中文</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ja">日本語</string>
+    <string name="lang_ko">한국어</string>
+    <string name="lang_zh_tw">繁體中文</string>
+    <string name="settings_section_asr">语音识别</string>
+    <string name="setting_asr_hint">SenseVoice：中/英/日/韩/粤 · Parakeet v3：25 种欧洲语言</string>
+    <string name="asr_auto">自动选择</string>
+
+    <!-- 关于页 -->
+    <string name="about_entry">关于与许可 ›</string>
+    <string name="about_title">关于</string>
+    <string name="about_row_subtitle">版本、开源鸣谢与许可</string>
+    <string name="about_attributions_title">开源鸣谢</string>
+    <string name="about_attr_models_title">模型</string>
+    <string name="about_attr_engines_title">推理引擎与运行库</string>
+    <string name="about_attr_components_title">开源组件</string>
+    <string name="about_attr_footnote">各组件版权归原作者所有；完整许可文本见对应项目仓库。</string>
+    <string name="about_voxnexus_title">VoxNexus 模型许可</string>
+    <string name="about_voxnexus_powered">Powered by VoxNexus</string>
+    <string name="about_voxnexus_summary">本应用使用 VoxNexus-MT-0.6B 离线翻译模型，依据 VoxNexus MT Community License 1.0 授权；模型衍生自 T5Gemma 2，同时受 Gemma Terms of Use 约束。</string>
+    <string name="about_voxnexus_requirements_title">商业使用要求</string>
+    <string name="about_voxnexus_req_1">• 免费商业使用仅限组织及其关联方最近一个财年总营收（所有来源，按财年平均汇率折算美元）不超过 100 万美元（USD 1,000,000）。</string>
+    <string name="about_voxnexus_req_2">• 首次商业使用前，须在 voxnexus.ai/community-license/register 或 Hugging Face 模型仓库的申请表单完成注册，并声明年营收在门槛内。</string>
+    <string name="about_voxnexus_req_3">• 年营收超过 100 万美元须在知悉后 30 天内通知 VoxNexus 并取得 Enterprise License（partner@voxnexus.ai）；过渡期内可继续原有商业使用 90 天。</string>
+    <string name="about_voxnexus_req_4">• 分发模型（含随产品分发）时须附带本许可协议与 Gemma Terms 副本、保留 VoxNexus NOTICE，并告知商业用户上述营收门槛与注册要求。</string>
+    <string name="about_voxnexus_req_5">• 非商业个人、学术、研究及评估用途无需注册；但商业使用须按许可要求展示 “Powered by VoxNexus”。</string>
+    <string name="about_voxnexus_register">许可注册</string>
+    <string name="about_voxnexus_gemma">Gemma 条款</string>
+    <string name="about_voxnexus_footnote">VoxNexus 是 CYBERNEXUS TECHNOLOGY PTE. LTD. 的商标。完整条款见 VoxNexus MT Community License 1.0 与 Gemma Terms of Use。</string>
+
+    <!-- 无障碍描述 -->
+    <string name="cd_back">返回</string>
+    <string name="cd_settings">设置</string>
+    <string name="cd_play_pause">播放或暂停</string>
+    <string name="cd_back_10">后退 10 秒</string>
+    <string name="cd_forward_10">前进 10 秒</string>
+    <string name="cd_caption_log">字幕记录</string>
+    <string name="cd_orientation">切换横竖屏</string>
+    <string name="cd_player_settings">字幕与翻译设置</string>
+    <string name="cd_status_icon">状态图标</string>
+
+    <!-- SMB / Jellyfin 通用 -->
+    <string name="nav_refresh">刷新</string>
+    <string name="nav_add">添加</string>
+    <string name="nav_back_to_servers">‹ 服务器</string>
+    <string name="nav_parent">↑ 上一级</string>
+    <string name="server_section">服务器</string>
+    <string name="server_saved_zero">已保存 0</string>
+    <string name="server_empty_title">还没有添加服务器</string>
+    <string name="server_clear_saved">清空已保存的服务器</string>
+    <string name="server_unconnected">未连接</string>
+    <string name="server_browse_error">无法读取此目录</string>
+    <string name="action_retry">重试</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_list">列表</string>
+    <string name="field_address">地址</string>
+    <string name="field_username">用户名</string>
+    <string name="field_password">密码</string>
+    <string name="field_show_password">显示</string>
+    <string name="field_optional">可留空</string>
+
+    <!-- SMB 浏览与连接 -->
+    <string name="smb_title">SMB 局域网</string>
+    <string name="smb_discovering">正在搜索局域网设备…</string>
+    <string name="smb_browse_title">浏览共享文件</string>
+    <string name="smb_credentials">凭据</string>
+    <string name="smb_edit_credentials">修改凭据</string>
+    <string name="smb_refresh_dir">刷新目录</string>
+    <string name="smb_empty_portrait">选择上方设备，或点“添加”输入地址</string>
+    <string name="smb_empty_landscape">选择左侧设备，或点“添加”输入地址</string>
+    <string name="smb_connect_title">连接 SMB 服务器</string>
+    <string name="smb_connect_note">凭据只保存在本机</string>
+    <string name="smb_hint_address">192.168.1.10 或 nas.local</string>
+    <string name="smb_field_share">共享目录（选填）</string>
+    <string name="smb_hint_share">如 movies/电影，可留空</string>
+    <string name="smb_remember_password">记住密码</string>
+    <string name="smb_remember_note">密码会加密保存在本机。</string>
+    <string name="smb_advanced_collapsed">高级选项 ▾</string>
+    <string name="smb_field_domain">域名（选填）</string>
+    <string name="smb_hint_domain">一般不用填</string>
+    <string name="smb_allow_smb1">允许旧版 SMB1</string>
+    <string name="smb_allow_smb1_note">旧设备不支持 SMB2/3 时才开启，安全性会降低。</string>
+    <string name="smb_connecting">正在连接…</string>
+    <string name="smb_action_connect">连接</string>
+
+    <!-- Jellyfin 浏览与登录 -->
+    <string name="jf_discovering">正在搜索局域网服务器…</string>
+    <string name="jf_browse_title">浏览媒体库</string>
+    <string name="jf_relogin">重新登录</string>
+    <string name="jf_edit_relogin">修改并重新登录</string>
+    <string name="jf_empty_hint">选择设备，或点“添加”登录 Jellyfin</string>
+    <string name="jf_login_title">登录 Jellyfin 服务器</string>
+    <string name="jf_login_note">密码不会保存</string>
+    <string name="jf_login_note_detail">登录后只加密保存登录令牌，不保存密码。</string>
+    <string name="jf_quick_connect">使用 Quick Connect 登录</string>
+    <string name="jf_quick_connect_hint">在 Jellyfin 网页或 App 的“快速连接”中输入此码</string>
+    <string name="jf_waiting_auth">等待在 Jellyfin 中授权…</string>
+    <string name="jf_logging_in">正在登录…</string>
+    <string name="jf_action_login">登录</string>
 </resources>

@@ -1,10 +1,10 @@
 # HYMVP 模型、量化与内存占用清单
 
-- 适用版本：0.5.2（模型内容沿用 0.5.1 模型包）
-- 统计日期：2026-12-18
+- 适用版本：0.6.3（模型文件与模型包内容自 0.5.1 起未变化）
+- 统计日期：2026-12-18；APK 体积于 2026-12-25 更新至 0.6.3
 - 说明：文件大小来自仓库 `resources/models/` 实测；内存为估算区间，标注“实测”的数值来自 `docs/RUNTIME_TEST_MATRIX.md` 中 TB710FU（8 GB，SM8650）真机数据。翻译服务运行在独立子进程，不计入 App 的 PSS；QNN 的 HTP/DMA 内存也不一定完整反映在 App PSS 中。
 
-## 1. 两个 App 的模型组合
+## 1. 三个 flavor 的模型组合
 
 | App / 版本 | 语音识别 ASR | 翻译 MT | 说话人换人检测 | 解包后模型体积 | 模型包 zip |
 |---|---|---|---|---:|---:|
@@ -75,11 +75,11 @@
 | Vox 模型解包后（天玑版，实际落盘） | 约 1.12 GB |
 | Vox 骁龙首次生成 QNN context 后追加 | 约 0.64 GB（累计约 2.38 GB） |
 | 模型包 zip（导入后可删除） | HY 2.10 GB / Vox 1.74 GB |
-| 0.5.2 APK（安装后保留的安装包） | HY 约 110 MB / Vox 骁龙约 157 MB / Vox 天玑约 67 MB |
+| 0.6.3 APK（安装后保留的安装包） | HY 110,579,297 B（约 110.6 MB）/ Vox 骁龙 157,469,778 B（约 157.5 MB）/ Vox 天玑 67,664,594 B（约 67.7 MB） |
 
 ## 6. 关键依据
 
 - 模型文件与大小：`resources/models/` 实际文件；`app/src/main/java/com/hymvp/player/data/ModelStore.kt`。
-- 模型包与版本：`dist/HYSubtitlePlayer-0.5.1-modelpack.zip`、`dist/VoxTransPlayer-0.5.1-modelpack.zip`（0.5.2 直接沿用）。
+- 模型包与版本：`dist/HYSubtitlePlayer-0.5.1-modelpack.zip`、`dist/VoxTransPlayer-0.5.1-modelpack.zip`（0.5.2–0.6.2 直接沿用）。
 - 真机内存/预热/QNN 数据：`docs/RUNTIME_TEST_MATRIX.md`（0.2.7–0.5.1 实测记录）。
 - 量化与引擎选型背景：模型文件名、体积与公开引擎说明（SenseVoice int8、Parakeet Q4_K_M/QNN、VoxNexus 等）。

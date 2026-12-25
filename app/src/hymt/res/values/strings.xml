@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">HY 字幕播放器</string>
-    <string name="home_badge">HY</string>
     <string name="home_title">HY 字幕播放器</string>
     <string name="home_subtitle">实时语音识别 · 本地翻译 · 全程离线</string>
     <string name="import_hint">下载 HY 模型包（SenseVoice + Parakeet + Hy-MT3-1.8B，约 2.07 GB）并导入，即可离线使用。\n模型包导入后可删除压缩包释放空间。</string>
     <string name="models_subtitle">通过 HY 模型包加载离线模型，无需逐个导入</string>
     <string name="model_pack_button">加载 HY 模型包（约 2.07 GB）</string>
     <string name="model_pack_button_ready">重新导入 / 更新 HY 模型包</string>
-    <string name="how_title">实时字幕怎么工作</string>
-    <string name="how_it_works">• 本地、SMB 和 Jellyfin Direct Play 会先分段生成字幕，再按句补齐译文\n• 按完整句子切换字幕，不会半秒一跳\n• 开头和拖动进度后会等首条译文与缓冲到位再继续播放\n• SenseVoice-Small / Parakeet v3 负责识别，Hy-MT3-1.8B 负责离线翻译</string>
-    <string name="credits">开源大模型驱动：SenseVoice-Small · Parakeet v3 · Hy-MT3-1.8B Q4_K_M · sherpa-onnx / llama.cpp</string>
+    <string name="credits">本地大模型驱动：SenseVoice-Small · Parakeet v3 · Hy-MT3-1.8B Q4_K_M · sherpa-onnx / llama.cpp</string>
+    <string name="about_attr_models"><![CDATA[<b>SenseVoiceSmall</b> · FunAudioLLM / FunASR, Alibaba Group · <a href="https://huggingface.co/FunAudioLLM/SenseVoiceSmall">原始模型</a> · <a href="https://github.com/QwenAudio/SenseVoice/blob/main/MODEL_LICENSE.md">FunASR Model License v1.1</a><br/><b>Parakeet TDT 0.6B v3</b> · NVIDIA · <a href="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3">模型卡</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · GGUF 转换/量化：<a href="https://github.com/handy-computer/transcribe.cpp">transcribe.cpp</a><br/><b>Hy-MT3-1.8B</b> · Tencent Hunyuan · <a href="https://huggingface.co/tencent/Hy-MT3-1.8B">模型卡</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a><br/><b>3D-Speaker CAM++</b> · Alibaba / ModelScope · <a href="https://modelscope.cn/models/iic/speech_campplus_sv_zh-cn_16k-common">模型页</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a>]]></string>
+    <string name="about_attr_engines"><![CDATA[<a href="https://github.com/k2-fsa/sherpa-onnx">sherpa-onnx</a> · k2-fsa · <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a><br/><a href="https://github.com/ggml-org/llama.cpp">llama.cpp / ggml</a> · The ggml authors · <a href="https://opensource.org/license/mit">MIT</a><br/><a href="https://github.com/microsoft/onnxruntime">ONNX Runtime</a> · Microsoft · <a href="https://opensource.org/license/mit">MIT</a><br/><a href="https://github.com/handy-computer/transcribe.cpp">transcribe.cpp</a> · The transcribe.cpp authors · <a href="https://opensource.org/license/mit">MIT</a><br/><a href="https://github.com/openssl/openssl">OpenSSL</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a><br/><a href="https://libcxx.llvm.org">LLVM libc++</a> · <a href="https://github.com/llvm/llvm-project/blob/main/libcxx/LICENSE.TXT">Apache-2.0 with LLVM Exception</a>]]></string>
+    <string name="about_attr_components"><![CDATA[AndroidX / Jetpack · <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a><br/><a href="https://github.com/androidx/media">Android Media3 (ExoPlayer)</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a><br/>Kotlin 标准库 / kotlinx.coroutines / JetBrains Annotations · <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a><br/><a href="https://github.com/google/guava">Guava</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a><br/><a href="https://www.slf4j.org">SLF4J</a> · <a href="https://opensource.org/license/mit">MIT</a><br/><a href="https://www.bouncycastle.org">Bouncy Castle</a> · <a href="https://www.bouncycastle.org/licence.html">Bouncy Castle Licence</a><br/><a href="https://github.com/AgNO3/jcifs-ng">jcifs-ng</a> · AgNO3 · <a href="https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html">LGPL-2.1</a>]]></string>
     <string name="srt_prefix">HY字幕</string>
     <string name="home_tagline">本地字幕播放器</string>
     <string name="hero_kicker">本地运行</string>

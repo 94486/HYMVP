@@ -1,10 +1,12 @@
 # HYMVP 运行场景、故障与冲突实测矩阵
 
-- 版本：**0.6.0 (versionCode 32)**（字幕语种连续性/噪声抑制 + SRT 逻辑整理；沿用 0.5.9 首句缓冲感知 CAM++ 检测、能量低谷切点吸附与失效最近播放清理）
-- 日期：2026-12-24
+- 版本：**0.6.3 (versionCode 35)**（文档、代码注释、App 文案与版面优化；沿用 0.6.2 全量开源合规审查与关于页开源鸣谢、0.6.1 关于页与 VoxNexus 许可要求、0.6.0 字幕语种连续性/噪声抑制与 SRT 逻辑整理）
+- 日期：2026-12-25
 - 设备：Lenovo TB710FU（SM8650Q，骁龙 Hexagon HTP v75，Android 16，MemTotal 7,762,528 kB，应用可见 6 个 CPU 核心，3200×2000 横屏）；天玑设备 测试机（MediaTek MT6991，Android 17，1280×2772，520 dpi）
 - 测试媒体：`english_test.wav`（15.011 s 英文语音，VoxNexus-MT-0.6B 译成简体中文）、`hymvp_zh_test.mp4`（16.36 s 中文语音，Hy-MT3-1.8B Hexagon 译成英语）
 - 说明：0.2.x–0.3.3 数据为 TB710FU 真机实测；0.3.4 额外补充天玑 测试机 真机验证（见 1.1）。
+
+**导航**：§1 按版本由旧到新记录 0.3.0–0.6.3 的逐版验证（最新见 [1.21](#121-063-文档代码注释app-文案与版面优化2026-12-25)）；§2 性能基线；§3 故障注入与自愈；§5 HTP 冲突防护；§6 未覆盖项与下轮建议；§7 原始日志。
 
 ## 1. 0.3.0–0.3.3 内置模型与首启准备实测
 
@@ -301,6 +303,40 @@
 
 - 清理：删除 `/sdcard/Download` 测试视频与 MediaStore 行，清理两 App 测试最近播放记录（保留用户记录），恢复 Vox ASR 选择；无应用崩溃。
 - 未覆盖：天玑设备本轮未连接；150 s 长片、低内存与长时间连续播放矩阵未复测。
+
+## 1.19 0.6.1 关于页与 VoxNexus 许可要求（2026-12-25）
+
+- 新增 App 内「关于」页（`MainActivity` 中 `aboutRoot` 覆盖层）。展示按许可要求分层：应用信息卡 + Vox 专属 `aboutVoxNexusCard` + `aboutAttributions` 模型署名卡（HTML 链接）+ 作者页脚；不把完整许可文本、通用依赖清单或 MITNC 全文放入 App。入口：首页页脚“关于与许可 ›”与设置页“关于”卡片；返回键优先关闭关于页再回设置/首页。
+- VoxTrans（`voxnexus` / `voxdim`）的「VoxNexus 模型许可」卡片：显著展示 **Powered by VoxNexus**，列明 VoxNexus MT Community License 1.0 要求（免费商用限组织及关联方年营收 ≤ 100 万美元；首次商用前在 voxnexus.ai/community-license/register 或 Hugging Face 模型仓库申请表单注册；超过门槛 30 天内通知并取得 Enterprise License；分发须附许可协议与 Gemma Terms、保留 NOTICE 并告知商业用户；非商业/评估无需注册），并提供“许可注册”与“Gemma 条款”按钮。HY 版不涉及 VoxNexus 模型，卡片保持隐藏。
+- 模型署名卡：SenseVoiceSmall（FunAudioLLM / FunASR，Alibaba Group，原始模型与 FunASR Model License v1.1 链接）、Parakeet TDT 0.6B v3（NVIDIA，CC BY 4.0，标注 handy-computer/transcribe.cpp GGUF 转换/量化）、3D-Speaker CAM++（Alibaba / ModelScope，Apache-2.0），HY 版另含 Hy-MT3-1.8B（Tencent Hunyuan，Apache-2.0）。
+- 开源合规审查：`docs/DEVELOPMENT.md` 新增第 7 节「开源合规与内容展示」（展示边界、组件许可矩阵、关于页实现位置、待补事项、商业使用操作义务、变更检查清单）；`com.k2fsa.sherpa.onnx` 7 个 Kotlin 文件补充 Apache-2.0 来源与修改声明；README 修正许可/模型描述并链接第 7 节。审查发现的主要缺口：模型包未携带 VoxNexus/Parakeet/SenseVoice/Hy-MT3/CAM++ 许可与 NOTICE；`resources/licenses/` 缺多处许可文本；APK 无第三方声明（AndroidX/Media3/jcifs-ng LGPL/QNN 等）；QNN 再分发条款待核实；根 LICENSE 的 “weights” 范围表述与 README 不一致待澄清。
+- 构建：三 flavor 成功，versionCode 33 / 0.6.1。HY `110,534,241 B` SHA256 `43DECD1F396274F500F56F5FB663B14704314D19946EC3AD416392EF4FCDA20A`；Vox 骁龙版 `157,424,722 B` `0B0AA4F669E60D7CBB07401B0A11606AC85DBDB6E66BD135AE70DAFB006F7DE4`；Vox 天玑版 `67,623,634 B` `CC50DEB39555A258A6CCBE2D7D75C91640F1BC72B0BA591BC1043619E654A85D`。`aapt dump badging` 三版均为 versionCode 33 / 0.6.1；16 KB 对齐与 debug keystore 签名通过。三 flavor 单元测试 80/80 通过。
+- 已推送更新后的 `HYSubtitlePlayer-0.6.1-debug.apk` 与 `VoxTransPlayer-0.6.1-snapdragon-debug.apk` 至 TB710FU `/sdcard/Download`，设备端 SHA256 与本地一致。
+- 真机界面验证：**未完成**。TB710FU 在线但处于锁屏密码界面，无法进入应用逐项检查关于页排版与链接跳转；仅确认 0.6.0 历史版本可安装。待设备解锁后需补测：两入口可打开关于页、Vox 卡片可见且文案完整、模型署名链接可点、HY 不显示 VoxNexus 卡片、返回键层级正确。
+
+## 1.20 0.6.2 全量开源合规审查与关于页开源鸣谢（2026-12-25）
+
+- 审查范围：全部随 App / 模型包 / 测试材料分发的第三方内容，不限于 VoxNexus 模型：
+  - 模型 5 个：SenseVoiceSmall（FunASR Model License v1.1 + clarification）、Parakeet TDT 0.6B v3（CC BY 4.0，GGUF + QNN 导出件）、Hy-MT3-1.8B（Apache-2.0，仅 HY）、3D-Speaker CAM++（Apache-2.0）、VoxNexus-MT-0.6B（VoxNexus MT Community License 1.0 + Gemma Terms，仅 Vox）。
+  - native 引擎/运行库：sherpa-onnx、llama.cpp/ggml（含 Hexagon/htp 变体）、ONNX Runtime、transcribe.cpp、VoxNexus 引擎、OpenSSL（仅 hymt，内嵌版本串 4.1.1、OPENSSLDIR 指向 Termux 前缀，来源待核实）、LLVM libc++；Qualcomm QNN 5 个 .so 为专有组件（仅 voxnexus），不列入开源鸣谢。
+  - JVM 依赖：`voxnexusDebugRuntimeClasspath` 47 个模块——AndroidX 21、Media3 11、Kotlin + coroutines + JetBrains annotations 8、Guava 3、jcifs-ng 1（POM `LGPL` + 上游 LICENSE 核对为 LGPL-2.1）、BouncyCastle 1（Bouncy Castle Licence，JAR 内 `org/bouncycastle/LICENSE.class`）、SLF4J 2（MIT）；JUnit / Hamcrest 仅测试不随 APK。
+  - 仓库内：`com.k2fsa.sherpa.onnx` 7 个改编文件已有 Apache-2.0 来源/修改声明；图标为自绘矢量（未用第三方图标集）；`resources/test/` 为自制/合成媒体；无 mpv-android 代码或二进制。
+- 关于页更新：`about_attributions_title` 改为「开源鸣谢」；三 flavor 的 `about_attributions` 重写为「模型 / 推理引擎与运行库 / 开源组件」三类清单（名称、作者/组织、许可与链接），HY 含 Hy-MT3 与 OpenSSL，Vox 两版含 VoxNexus 引擎与 “VoxNexus-MT-0.6B 见上方卡片” 指引，页脚注明版权归原作者、完整许可见对应项目仓库。`author_signature` 与三 flavor `credits` 的“开源大模型驱动”统一改为“本地大模型驱动”。
+- 文档：`docs/DEVELOPMENT.md` §7 重写为全量口径（7.0 审查口径与证据、7.1 展示边界、7.2 模型/引擎/JVM 依赖/仓库素材矩阵、7.3 关于页实现、7.4 待补事项、7.5 商业使用义务、7.6 检查清单）；README 同步。
+- 主要待补（未在本轮改动）：VoxNexus 许可 / NOTICE / Gemma Terms 未进 `dist/*-modelpack.zip`（P0）；`resources/licenses/` 尚无模型与第三方组件许可全文及统一 `THIRD_PARTY_NOTICES.md`；jcifs-ng LGPL-2.1 在 APK 内的替换说明未定；QNN 再分发条款与 libcrypto/libssl、Hexagon/htp、parakeet_jni、VoxNexus 引擎的构建来源记录待补。
+- 构建：三 flavor 成功，versionCode 34 / 0.6.2。HY `110,538,337 B` SHA256 `9A3D98D75A4F6E029B6C63B50C353E0B8C559933B386B8DB9772590D49FFE5DF`；Vox 骁龙版 `157,428,818 B` `175AD48A9BA03169AD560C82916AD6512496C49C8BB1B370CBF90B66D1311418`；Vox 天玑版 `67,627,730 B` `5F673C7CE796F9677A23A04EB5A4EFCEB3875C73F14A67BF512D44EC1EFB440A`。`aapt dump badging` 三版均为 versionCode 34 / 0.6.2；16 KB 对齐与 debug keystore 签名通过。三 flavor 单元测试 80/80 通过。
+- 已推送 `HYSubtitlePlayer-0.6.2-debug.apk` 与 `VoxTransPlayer-0.6.2-snapdragon-debug.apk` 至 TB710FU `/sdcard/Download`，设备端 SHA256 与本地一致。
+- 真机界面验证：**未完成**（TB710FU 仍处于锁屏密码界面，设备已装版本 0.6.0）。待解锁后补测：关于页三类鸣谢完整显示与链接可点、HY 无 VoxNexus 卡片、Vox 卡片与 VoxNexus 引擎条目可见、返回键层级正确。
+
+## 1.21 0.6.3 文档、代码注释、App 文案与版面优化（2026-12-25）
+
+- 文档：README 重排定位、许可口径与展示说明，拆分超长段落；`docs/DEVELOPMENT.md` 加目录并拆分长句、修正笔误，§7.3 同步关于页新版面，新增 §8「界面文案与版面规范」（文案归属与命名、术语统一、字号/行距层级、关于页密集文本规则、修改检查清单）；`docs/MODELS_AND_MEMORY.md` 适用版本更新至 0.6.2–0.6.3 与 0.6.2 APK 体积；`docs/RUNTIME_TEST_MATRIX.md` 加导航。
+- 代码注释：`MainActivity` 新增类级职责总览，11 处分隔注释改为中文语义章节，关键字段（翻译引擎、离线预生成、时间线缓存）、`versionLine`、`bindAttribution` 与 `cycleCaptionMode` 注释清晰化；未改动业务逻辑。
+- App 文案：7 个布局文件中 168 处硬编码中文（含 `text`/`hint`/`contentDescription`）全部收进 `strings.xml`，清理 4 个未使用字符串；统一术语「仅原文 / 原文 + 译文 / 仅译文」、“本地大模型驱动”、引擎语种说明；修正“修改重新登录”等病句；VoxNexus 5 条商业要求拆为独立字符串，鸣谢拆为三组 flavor 私有字符串。
+- 版面：关于页 VoxNexus 要求由整块改为 5 个独立 TextView（条目间距 8 dp）；开源鸣谢由单个长文本改为「模型 / 推理引擎与运行库 / 开源组件」三组小标题 + 正文 + 脚注（`MainActivity.bindAttribution` 统一渲染）；设置页说明文字提至 11.5 sp 并补行距；多义文案拆 key（设置页单选项与播放器按钮、首页入口与设置页标题、手机竖屏与平板横屏空态）。
+- 构建：三 flavor 成功，versionCode 35 / 0.6.3。HY `110,579,297 B` SHA256 `5128E994ED2A1501FFA045F4B7625265628BE1F712C5BA1104376A369023F305`；Vox 骁龙版 `157,469,778 B` `0687A9069D1D57C4F90CFBAE52FFF270AB0DA96332BA0A823C44BCAA8CD1B238`；Vox 天玑版 `67,664,594 B` `0BC291E43984946DBD0C4EDA5CACD6FA0B667EFD2A6089AADFC11B9F029BBEE1`。`aapt dump badging` 三版均为 versionCode 35 / 0.6.3；16 KB 对齐与 debug keystore 签名通过；三 flavor 单元测试 80/80 通过；`aapt dump resources` 抽查新版关于页字符串存在。
+- 已推送 `HYSubtitlePlayer-0.6.3-debug.apk` 与 `VoxTransPlayer-0.6.3-snapdragon-debug.apk` 至 TB710FU `/sdcard/Download`，设备端 SHA256 与本地一致。
+- 真机界面验证：**未完成**（TB710FU 仍锁屏，`mDreamingLockscreen=true`）。待解锁后补测：关于页分组排版与 VoxNexus 5 条要求显示、链接可点、HY 无 VoxNexus 卡片、设置页文案与返回键层级、SMB/Jellyfin 浏览页与对话框文案。
 
 ## 2. 正常路径性能基线（0.2.7–0.2.8 真机实测）
 

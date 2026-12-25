@@ -29,7 +29,7 @@
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:layout_gravity="center"
-                    android:contentDescription="SMB 服务器"
+                    android:contentDescription="@string/server_section"
                     android:src="@drawable/ic_dns_24"
                     android:tint="@color/accent" />
             </FrameLayout>
@@ -45,7 +45,7 @@
                     android:id="@+id/smbDialogTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="连接 SMB 服务器"
+                    android:text="@string/smb_connect_title"
                     android:textColor="@color/text"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -54,7 +54,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="凭据只保存在本机"
+                    android:text="@string/smb_connect_note"
                     android:textColor="@color/text_dim"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -84,7 +84,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="地址"
+            android:text="@string/field_address"
             android:textColor="@color/text_dim"
             android:textSize="12sp" />
 
@@ -94,7 +94,7 @@
             android:layout_height="46dp"
             android:layout_marginTop="5dp"
             android:background="@drawable/bg_smb_input"
-            android:hint="192.168.1.10 或 nas.local"
+            android:hint="@string/smb_hint_address"
             android:imeOptions="actionNext"
             android:importantForAutofill="no"
             android:inputType="textUri"
@@ -110,7 +110,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="共享目录（选填）"
+            android:text="@string/smb_field_share"
             android:textColor="@color/text_dim"
             android:textSize="12sp" />
 
@@ -120,7 +120,7 @@
             android:layout_height="46dp"
             android:layout_marginTop="5dp"
             android:background="@drawable/bg_smb_input"
-            android:hint="如 movies/电影，可留空"
+            android:hint="@string/smb_hint_share"
             android:imeOptions="actionNext"
             android:importantForAutofill="no"
             android:inputType="text"
@@ -136,7 +136,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="用户名"
+            android:text="@string/field_username"
             android:textColor="@color/text_dim"
             android:textSize="12sp" />
 
@@ -146,7 +146,7 @@
             android:layout_height="46dp"
             android:layout_marginTop="5dp"
             android:background="@drawable/bg_smb_input"
-            android:hint="可留空"
+            android:hint="@string/field_optional"
             android:imeOptions="actionNext"
             android:importantForAutofill="no"
             android:inputType="textNoSuggestions"
@@ -162,7 +162,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="密码"
+            android:text="@string/field_password"
             android:textColor="@color/text_dim"
             android:textSize="12sp" />
 
@@ -180,7 +180,7 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:background="@null"
-                android:hint="可留空"
+                android:hint="@string/field_optional"
                 android:imeOptions="actionDone"
                 android:importantForAutofill="no"
                 android:inputType="textNoSuggestions"
@@ -202,7 +202,7 @@
                 android:gravity="center"
                 android:paddingLeft="12dp"
                 android:paddingRight="14dp"
-                android:text="显示"
+                android:text="@string/field_show_password"
                 android:textColor="@color/accent"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -213,7 +213,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:buttonTint="@color/accent"
-            android:text="记住密码"
+            android:text="@string/smb_remember_password"
             android:textColor="@color/text"
             android:textSize="14sp" />
 
@@ -222,7 +222,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:lineSpacingExtra="2dp"
-            android:text="密码会加密保存在本机。"
+            android:text="@string/smb_remember_note"
             android:textColor="@color/text_dim"
             android:textSize="11sp" />
 
@@ -235,7 +235,7 @@
             android:focusable="true"
             android:paddingTop="6dp"
             android:paddingBottom="6dp"
-            android:text="高级选项 ▾"
+            android:text="@string/smb_advanced_collapsed"
             android:textColor="@color/accent"
             android:textSize="13sp" />
 
@@ -250,7 +250,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="域名（选填）"
+                android:text="@string/smb_field_domain"
                 android:textColor="@color/text_dim"
                 android:textSize="12sp" />
 
@@ -260,7 +260,7 @@
                 android:layout_height="46dp"
                 android:layout_marginTop="5dp"
                 android:background="@drawable/bg_smb_input"
-                android:hint="一般不用填"
+                android:hint="@string/smb_hint_domain"
                 android:imeOptions="actionDone"
                 android:importantForAutofill="no"
                 android:inputType="textNoSuggestions"
@@ -278,7 +278,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:buttonTint="@color/warn"
-                android:text="允许旧版 SMB1"
+                android:text="@string/smb_allow_smb1"
                 android:textColor="@color/text"
                 android:textSize="14sp" />
 
@@ -287,7 +287,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="1dp"
                 android:lineSpacingExtra="2dp"
-                android:text="旧设备不支持 SMB2/3 时才开启，安全性会降低。"
+                android:text="@string/smb_allow_smb1_note"
                 android:textColor="@color/warn"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -313,7 +313,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:text="正在连接…"
+                android:text="@string/smb_connecting"
                 android:textColor="@color/text_dim"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -332,7 +332,7 @@
                 android:layout_height="40dp"
                 android:paddingLeft="20dp"
                 android:paddingRight="20dp"
-                android:text="取消" />
+                android:text="@string/action_cancel" />
 
             <TextView
                 android:id="@+id/btnSmbDialogConnect"
@@ -343,7 +343,7 @@
                 android:minWidth="104dp"
                 android:paddingLeft="24dp"
                 android:paddingRight="24dp"
-                android:text="连接" />
+                android:text="@string/smb_action_connect" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

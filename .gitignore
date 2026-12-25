@@ -20,6 +20,8 @@ resources/models/**/tokens.txt
 *.apk
 *.idsig
 *.zip
+# Local workspace notes and agent memory are not part of the public source tree.
+.workbuddy/
 # Local UI screenshots/recordings may contain account, server, media or device info.
 screenshots/
 shots/

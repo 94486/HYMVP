@@ -29,6 +29,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.text.InputType
+import android.text.method.LinkMovementMethod
 import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -44,6 +45,7 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.text.HtmlCompat
 import androidx.annotation.OptIn
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -120,6 +122,13 @@ private enum class CaptionMode(val key: String, val label: String) {
     }
 }
 
+/**
+ * 应用入口与总编排：首页、播放页、设置页、关于页四个界面状态共用本 Activity。
+ *
+ * 字幕有两条链路：本地文件 / 直链 / Jellyfin Direct Play 走离线预生成（[OfflineCaptionPreprocessor]
+ * + [CaptionTimelineCache]，缓存是权威数据）；转码 / 直播等走实时链路（[CaptionCoordinator]）。
+ * 异步回调一律通过 `preGeneration` 或状态标记丢弃过期结果，UI 状态只在主线程修改。
+ */
 class MainActivity : Activity(), CaptionUiListener, Player.Listener {
     private lateinit var homeRoot: View
     private lateinit var playerRoot: View
@@ -158,6 +167,17 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
     private lateinit var asrButtons: Array<RadioButton>
     private lateinit var asrEngineStatus: TextView
     private lateinit var appVersion: TextView
+    private lateinit var btnAbout: View
+    private lateinit var settingsAboutRow: View
+    private lateinit var aboutRoot: View
+    private lateinit var btnAboutBack: View
+    private lateinit var aboutVersion: TextView
+    private lateinit var aboutVoxNexusCard: View
+    private lateinit var aboutAttrModels: TextView
+    private lateinit var aboutAttrEngines: TextView
+    private lateinit var aboutAttrComponents: TextView
+    private lateinit var btnVoxRegister: View
+    private lateinit var btnVoxGemma: View
 
     private lateinit var captionHud: LinearLayout
     private lateinit var captionTranslation: TextView
@@ -191,12 +211,13 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
     private lateinit var tapProcessor: PcmTapAudioProcessor
     private lateinit var player: ExoPlayer
     private lateinit var coordinator: CaptionCoordinator
-    // Read by translation/preprocess workers through serverProvider, written on main.
+    // 翻译引擎由主线程赋值，后台 worker 通过 serverProvider 读取；切换时必须先停旧实例。
     @Volatile private var server: TranslationEngine? = null
     private var asrEngine: StreamingAsrEngine? = null
 
-    // Offline caption pre-processing (preferred path for local media).
+    // 离线字幕预生成：本地文件/直链/Direct Play 的首选链路。
     private var preprocessor: OfflineCaptionPreprocessor? = null
+    // 离线时间线的权威数据（句层、卡片层、译文、已处理区间）；preLog 仅用于展示记录。
     private var timelineCache: CaptionTimelineCache? = null
     @Volatile private var preMode = false
     @Volatile private var preGeneration = 0
@@ -381,6 +402,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
     @Volatile private var captionMode = CaptionMode.BILINGUAL
     private val translationOn: Boolean get() = captionMode != CaptionMode.SOURCE
     private var settingsVisible = false
+    private var aboutVisible = false
     private var syncingSettings = false
     private var lastCaptionSource = ""
     private var lastCaptionTranslation = ""
@@ -448,6 +470,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         registerHtpReleaseReceiver()
         setupHome()
         setupSettings()
+        setupAbout()
         setupPlayer()
         setupGestures()
 
@@ -479,7 +502,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         }
     }
 
-    // ---------------------------------------------------------------- warm-up
+    // ==================== 模型预热与翻译预启动 ====================
 
     private var lastWarmedAsrKey = ""
     private var lastWarmedMtKey = ""
@@ -643,10 +666,25 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         btnClearRecents = findViewById(R.id.btnClearRecents)
         settingsRoot = findViewById(R.id.settingsRoot)
         appVersion = findViewById(R.id.appVersion)
-        appVersion.text = buildString {
-            append("版本 ${BuildConfig.VERSION_NAME} · ${BuildConfig.VERSION_CODE}")
-            if (BuildConfig.VARIANT_LABEL.isNotBlank()) append(" · ${BuildConfig.VARIANT_LABEL}")
-        }
+        appVersion.text = versionLine()
+        btnAbout = findViewById(R.id.btnAbout)
+        settingsAboutRow = findViewById(R.id.settingsAboutRow)
+        aboutRoot = findViewById(R.id.aboutRoot)
+        btnAboutBack = findViewById(R.id.btnAboutBack)
+        aboutVersion = findViewById(R.id.aboutVersion)
+        aboutVersion.text = versionLine()
+        aboutVoxNexusCard = findViewById(R.id.aboutVoxNexusCard)
+        // VoxNexus 商业许可要求仅适用于 VoxTrans（voxnexus / voxdim），HY 版不展示。
+        aboutVoxNexusCard.visibility = if (BuildConfig.MT_ENGINE == "voxnexus") View.VISIBLE else View.GONE
+        // 开源鸣谢按「模型 / 推理引擎与运行库 / 开源组件」分组渲染，文案按 flavor 私有。
+        aboutAttrModels = findViewById(R.id.aboutAttrModels)
+        aboutAttrEngines = findViewById(R.id.aboutAttrEngines)
+        aboutAttrComponents = findViewById(R.id.aboutAttrComponents)
+        bindAttribution(aboutAttrModels, R.string.about_attr_models)
+        bindAttribution(aboutAttrEngines, R.string.about_attr_engines)
+        bindAttribution(aboutAttrComponents, R.string.about_attr_components)
+        btnVoxRegister = findViewById(R.id.btnVoxRegister)
+        btnVoxGemma = findViewById(R.id.btnVoxGemma)
         btnSettings = findViewById(R.id.btnSettings)
         btnSettingsBack = findViewById(R.id.btnSettingsBack)
         btnPlayerSettings = findViewById(R.id.btnPlayerSettings)
@@ -705,7 +743,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         btnResize = findViewById(R.id.btnResize)
     }
 
-    // ---------------------------------------------------------------- home
+    // ==================== 首页与入口 ====================
 
     private fun setupHome() {
         btnOpen.setOnClickListener { pickMedia() }
@@ -713,6 +751,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         btnOpenSmb.setOnClickListener { openSmbBrowser() }
         btnOpenJellyfin.setOnClickListener { openJellyfinBrowser() }
         btnSettings.setOnClickListener { openSettings() }
+        btnAbout.setOnClickListener { openAbout() }
         settingsRow.setOnClickListener { openSettings() }
         modelBanner.setOnClickListener {
             if (models.isModelPackReady) openSettings() else pickModelPack()
@@ -744,6 +783,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
     private fun setupSettings() {
         btnSettingsBack.setOnClickListener { closeSettings() }
         btnPlayerSettings.setOnClickListener { openSettings() }
+        settingsAboutRow.setOnClickListener { openAbout() }
 
         switchCaptions.setOnCheckedChangeListener { _, checked ->
             if (!syncingSettings) setCaptionsEnabled(checked)
@@ -769,6 +809,45 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
             }
             setAsrChoice(choice)
         }
+    }
+
+    /** 版本行同时展示版本号、versionCode 与 flavor 标签，设置页与关于页共用。 */
+    private fun versionLine(): String = buildString {
+        append("版本 ${BuildConfig.VERSION_NAME} · ${BuildConfig.VERSION_CODE}")
+        if (BuildConfig.VARIANT_LABEL.isNotBlank()) append(" · ${BuildConfig.VARIANT_LABEL}")
+    }
+
+    /** 渲染一段鸣谢 HTML（名称、许可与链接），并让链接可直接点击。 */
+    private fun bindAttribution(view: TextView, stringRes: Int) {
+        view.text = HtmlCompat.fromHtml(getString(stringRes), HtmlCompat.FROM_HTML_MODE_LEGACY)
+        view.movementMethod = LinkMovementMethod.getInstance()
+        view.setLinkTextColor(ContextCompat.getColor(this, R.color.accent))
+    }
+
+    private fun setupAbout() {
+        btnAboutBack.setOnClickListener { closeAbout() }
+        btnVoxRegister.setOnClickListener { openExternalUrl("https://voxnexus.ai/community-license/register") }
+        btnVoxGemma.setOnClickListener { openExternalUrl("https://gemma.ai/resources/terms") }
+    }
+
+    private fun openExternalUrl(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: Throwable) {
+            Toast.makeText(this, "无法打开链接：$url", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun openAbout() {
+        if (aboutVisible) return
+        aboutVisible = true
+        aboutRoot.visibility = View.VISIBLE
+    }
+
+    private fun closeAbout() {
+        if (!aboutVisible) return
+        aboutVisible = false
+        aboutRoot.visibility = View.GONE
     }
 
     private fun openSettings() {
@@ -1060,7 +1139,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         }
     }
 
-    // ---------------------------------------------------------------- network URL / SMB
+    // ==================== 网络链接与 SMB 入口 ====================
 
     private fun showUrlDialog() {
         val input = EditText(this).apply {
@@ -1312,7 +1391,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         }, "import-model-pack").apply { isDaemon = true }.start()
     }
 
-    // ---------------------------------------------------------------- recents
+    // ==================== 最近播放 ====================
 
     private data class RecentItem(val uri: String, val name: String, val posMs: Long, val at: Long)
 
@@ -1526,7 +1605,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         }
     }
 
-    // ---------------------------------------------------------------- player
+    // ==================== 播放器初始化与媒体打开 ====================
 
     private fun setupPlayer() {
         tap = PcmTap()
@@ -1774,6 +1853,10 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
 
     private fun openMedia(uri: Uri, title: String, startPosMs: Long) {
         if (playerVisible) rememberCurrent()
+        if (aboutVisible) {
+            aboutVisible = false
+            aboutRoot.visibility = View.GONE
+        }
         if (settingsVisible) {
             settingsVisible = false
             resumeAfterSettings = false
@@ -2084,7 +2167,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         updateCaptionChips()
     }
 
-    /** Player-bar button: 字幕 → 字幕+翻译 → 翻译 → 字幕. When captions are off, taps turn them on. */
+    /** 播放器底部模式按钮：仅原文 → 原文+译文 → 仅译文 循环；字幕关闭时首次点击重新开启。 */
     private fun cycleCaptionMode() {
         if (!captionsOn) {
             setCaptionsEnabled(true)
@@ -2354,7 +2437,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         }
     }
 
-    // ---------------------------------------------------------------- offline caption preprocessing
+    // ==================== 离线字幕预生成 ====================
 
     private fun resetCaptionPipelineForNewMedia() {
         cancelPreGate()
@@ -3128,7 +3211,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         }
     }
 
-    // ---------------------------------------------------------------- controls visibility
+    // ==================== 控制条显隐 ====================
 
     private fun showControls(autoHide: Boolean) {
         if (!playerVisible) return
@@ -3163,7 +3246,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         }
     }
 
-    // ---------------------------------------------------------------- Player.Listener
+    // ==================== ExoPlayer 回调 ====================
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         if (!playerVisible) return
@@ -3300,7 +3383,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         dialog.show()
     }
 
-    // ---------------------------------------------------------------- captions UI
+    // ==================== 字幕显示与刷新 ====================
 
     override fun onCaptionState(state: CaptionUiState) {
         if (!::captionHud.isInitialized) return
@@ -3525,7 +3608,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         }
     }
 
-    // ---------------------------------------------------------------- lifecycle
+    // ==================== 生命周期与返回键 ====================
 
     override fun onPause() {
         super.onPause()
@@ -3629,7 +3712,9 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (settingsVisible) {
+        if (aboutVisible) {
+            closeAbout()
+        } else if (settingsVisible) {
             closeSettings()
         } else if (playerVisible) {
             closePlayer()
@@ -3690,7 +3775,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         }
     }
 
-    // ---------------------------------------------------------------- helpers
+    // ==================== 通用辅助 ====================
 
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
