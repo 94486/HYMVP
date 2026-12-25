@@ -178,11 +178,10 @@ docs/                        模型内存清单、运行测试矩阵
 
 ### 7.1 展示边界（原则）
 
-1. **App 关于页「开源鸣谢」**：按「模型 / 推理引擎与运行库 / 开源组件」三类，列出全部随 App 使用的开源项目（名称、作者或组织、许可名称与链接）。只放名称、许可与链接，不放许可全文；不列仅测试或构建期依赖（JUnit、Hamcrest、Gradle、Android SDK）；Qualcomm QNN 等专有组件不入开源鸣谢。
-   - VoxNexus 卡片（仅 `voxnexus` / `voxdim`）：显著展示 `Powered by VoxNexus`、VoxNexus MT Community License 1.0 的商业使用要求（营收门槛、首次商用注册、超出需 Enterprise License）、注册与 Gemma 条款入口；卡片放在鸣谢之前。
-   - SenseVoiceSmall：按 FunASR 模型协议 v1.1 与 SenseVoiceSmall clarification，注明 “SenseVoiceSmall by FunAudioLLM / FunASR, Alibaba Group”，保留模型名并提供原始模型与协议链接。
-   - Parakeet：按 CC BY 4.0 署名 NVIDIA、许可链接，并注明 GGUF 转换/量化来源 transcribe.cpp。
-   - Hy-MT3（仅 HY）、CAM++：署名 + 模型卡/许可链接；Vox 两版在模型段注明 VoxNexus-MT-0.6B 见上方卡片，不重复列许可。
+1. **App 关于页（两张卡片）**：
+   - **软件信息**：软件名称、版本、作者（略懂的大龙猫）、开源地址（`https://github.com/94486/HYMVP`）、项目开源协议（三个 flavor 统一为 `MITNC-1.0`）。
+   - **开源鸣谢**：用到的其它相关开源项目统一只在这里展现，按「模型 / 推理引擎与运行库 / 开源组件」三类，每条只列**模块名称 + 开源许可协议**（协议名可点开查阅）。不放作者/组织署名、模型卡链接、许可全文或商业条款长说明；不列仅测试或构建期依赖（JUnit、Hamcrest、Gradle、Android SDK）；Qualcomm QNN 等专有组件不入开源鸣谢。VoxNexus-MT-0.6B 与 VoxNexus 推理引擎同样只在鸣谢中列名称与许可协议，不再单独设卡片。
+   - **署名与许可义务的落点**：SenseVoiceSmall（FunASR Model License v1.1 + clarification）、Parakeet（CC BY 4.0）等要求的署名与 GGUF 转换说明，以及 VoxNexus 商业使用要求，均放在随附材料与下方矩阵／§7.5 中履行，不放进关于页；对应文本落盘仍是 §7.4 的待补事项。
 2. **随附材料 / 仓库**：完整许可文本、NOTICE、第三方组件声明放 `resources/licenses/`（或随模型包 / 发布材料），与对应分发物一起提供；不放进关于页。
 3. **本开发文档**：下方矩阵是唯一维护入口；改模型、native 库、依赖或关于页文案前先核对并更新本节。
 
@@ -236,15 +235,15 @@ docs/                        模型内存清单、运行测试矩阵
 
 ### 7.3 关于页实现位置
 
-- 布局：`app/src/main/res/layout/activity_main.xml` 的 `aboutRoot` 覆盖层，自上而下为应用信息卡、`aboutVoxNexusCard`（仅 Vox 两版）、开源鸣谢卡、`aboutAuthor` 页脚。
+- 布局：`app/src/main/res/layout/activity_main.xml` 的 `aboutRoot` 覆盖层，自上而下为软件信息卡（`aboutInfo`）与开源鸣谢卡（`aboutAttrModels` / `aboutAttrEngines` / `aboutAttrComponents`）；无独立 VoxNexus 卡片与重复页脚。
 - 入口与返回：首页页脚 `btnAbout`、设置页 `settingsAboutRow` 打开 `openAbout()`；`onBackPressed` 先 `closeAbout()` 再处理设置/播放页；`openMedia` 会顺带关闭关于页。
-- VoxNexus 卡片：`aboutVoxNexusCard` 仅当 `BuildConfig.MT_ENGINE == "voxnexus"` 时可见（`voxnexus`、`voxdim` 均为该值）；HY 保持 `gone`。5 条商业使用要求（`about_voxnexus_req_1..5`）各占一个 TextView，条目间距 8 dp，避免长文本挤成一整块。按钮 `btnVoxRegister` 打开 `https://voxnexus.ai/community-license/register`，`btnVoxGemma` 打开 `https://gemma.ai/resources/terms`。
-- 开源鸣谢：标题 `about_attributions_title`（“开源鸣谢”），正文在卡片内按「模型 / 推理引擎与运行库 / 开源组件」分三组，每组由小标题（12.5 sp bold accent）与正文 TextView 组成；三个 flavor 私有字符串 `about_attr_models`、`about_attr_engines`、`about_attr_components`（CDATA HTML），由 `MainActivity.bindAttribution()` 统一渲染（`HtmlCompat.fromHtml` + `LinkMovementMethod` + accent 链接色），卡片末尾为 `about_attr_footnote`。内容分组：
-  - **模型**：SenseVoiceSmall、Parakeet、CAM++；HY 另含 Hy-MT3-1.8B；Vox 两版以“VoxNexus-MT-0.6B · 见上方「VoxNexus 模型许可」卡片”指引，不重复列许可。
+- 软件信息：`aboutVersion` 显示 `versionLine()`（版本名、versionCode 与 flavor 标签）；`aboutInfo` 由 `R.string.about_info` 渲染 HTML，包含作者、开源地址与 MITNC-1.0 许可链接；`author_signature` 仍在首页与设置页作为署名使用。
+- 开源鸣谢：标题 `about_attributions_title`（“开源鸣谢”），正文在卡片内按「模型 / 推理引擎与运行库 / 开源组件」分三组，每组由小标题（12.5 sp bold accent）与正文 TextView 组成；三个 flavor 私有字符串 `about_attr_models`、`about_attr_engines`、`about_attr_components`（CDATA HTML），每条为「名称 · 许可协议」，由 `MainActivity.bindAttribution()` 统一渲染（`HtmlCompat.fromHtml` + `LinkMovementMethod` + accent 链接色）。内容分组：
+  - **模型**：SenseVoiceSmall、Parakeet TDT 0.6B v3、3D-Speaker CAM++（三版共有）；HY 另含 Hy-MT3-1.8B；Vox 两版另含 VoxNexus-MT-0.6B（VoxNexus MT Community License 1.0，链接指向仓库 `resources/licenses/voxnexus-mt/VoxNexus-LICENSE`）。
   - **推理引擎与运行库**：sherpa-onnx、llama.cpp / ggml、ONNX Runtime、transcribe.cpp、LLVM libc++（三版共有）；HY 另含 OpenSSL；Vox 两版另含 VoxNexus 引擎。QNN 为专有组件，不列入。
-  - **开源组件**：AndroidX / Jetpack、Android Media3 (ExoPlayer)、Kotlin 标准库 / kotlinx.coroutines / JetBrains Annotations、Guava、SLF4J、Bouncy Castle、jcifs-ng（LGPL-2.1）。
+  - **开源组件**：AndroidX / Jetpack、Android Media3 (ExoPlayer)、Kotlin 标准库、kotlinx.coroutines、JetBrains Annotations、Guava、SLF4J、Bouncy Castle、jcifs-ng（LGPL-2.1）。
   - 未列 JUnit/Hamcrest（测试依赖）与构建工具。
-- 文案红线：Vox 版必须保留 “Powered by VoxNexus” 原文与商业使用要求；鸣谢只写名称、许可与链接，不搬许可全文；不写“开源大模型驱动”（VoxNexus 非 OSI 开源，App 署名、首页 `credits` 与 README 已统一为“本地大模型驱动”）；改 `about_*` 文案前对照 §7.2 的义务与展示状态。
+- 文案红线：项目开源协议统一写 `MITNC-1.0`；鸣谢只写名称与许可协议，不搬许可全文、署名长说明或商业要求；不写“开源大模型驱动”（VoxNexus 非 OSI 开源，App 署名、首页 `credits` 与 README 已统一为“本地大模型驱动”）；VoxNexus 商业义务见 §7.5；改 `about_*` 文案前对照 §7.2 的义务与展示状态。
 
 ### 7.4 待补合规事项（按优先级）
 
@@ -298,17 +297,17 @@ docs/                        模型内存清单、运行测试矩阵
 | 页面标题 | 24 sp bold | 顶部 16 dp、底部 8 dp | 设置页、关于页标题 |
 | 主操作标题 | 19–23 sp bold | 与副标题间隔 6 dp | 首页品牌与 hero 卡 |
 | 卡片标题 | 16 sp bold | 与正文间隔 10–14 dp | 各设置卡、关于页卡片 |
-| 分组小标题 | 12.5 sp bold accent | 与正文间隔 6 dp，组间 14 dp | 关于页 VoxNexus 要求、鸣谢三组 |
-| 正文 / 选项 | 12–14.5 sp | 2–3 dp | 说明文字、单选标签、许可条目 |
-| 脚注 / 署名 | 11 sp | 2–3 dp | 版权脚注、作者署名 |
+| 分组小标题 | 12.5 sp bold accent | 与正文间隔 6 dp，组间 14 dp | 关于页鸣谢三组 |
+| 正文 / 选项 | 12–14.5 sp | 2–4 dp | 说明文字、单选标签、软件信息、许可条目 |
+| 脚注 / 署名 | 11 sp | 2–3 dp | 首页与设置页署名 |
 
 - 卡片内边距统一 18 dp，卡片间距 14 dp；长说明文字使用 `lineSpacingExtra="2dp"` 以上。
-- 关于页是全应用文字最密集的页面：VoxNexus 5 条商业要求与鸣谢 3 组内容必须按条目 / 分组拆成独立 TextView（条目间距 8 dp、组间 14 dp），不得合并成单个 `\n` 长文本块。
-- 鸣谢正文只放名称、作者/组织、许可与链接；完整许可文本与第三方声明随发布材料提供，不塞进关于页（见 §7.1）。
+- 关于页是全应用文字最密集的页面：软件信息（作者 / 开源地址 / 开源协议）与鸣谢 3 组内容按条目与分组分行（组间 14 dp），不得合并成单个 `\n` 长文本块。
+- 鸣谢正文只放引入模块的名称与开源许可协议；署名细节、完整许可文本与第三方声明随发布材料提供，不塞进关于页（见 §7.1）。
 
 ### 8.4 修改检查清单
 
 1. 新增或调整界面文字：先查 `strings.xml` 是否已有可复用 key；无对应 key 时按 §8.1 命名新增，并同步三 flavor 覆盖项。
 2. 改字号或间距：对照 §8.3 的层级，保证深色背景下的可读性，不把说明文字缩到 11 sp 以下。
-3. 改关于页或合规文案：对照 §7.2 的义务与 §7.3 的实现位置，确认 VoxNexus 卡片仅 Vox 两版显示、三类鸣谢齐全、链接可点。
-4. 校验：确认布局无硬编码中文、字符串引用无缺失；构建三 flavor 并用 `aapt dump resources` 抽查关于页文案；设备解锁后补测实际排版与链接跳转。
+3. 改关于页或合规文案：对照 §7.2 的义务与 §7.3 的实现位置，确认软件信息四项齐全、三类鸣谢齐全、链接可点，不再出现独立 VoxNexus 卡片。
+4. 校验：确认布局无硬编码中文、字符串引用无缺失；构建三 flavor 并用 `aapt dump resources` 抽查关于页文案；真机核对实际排版与链接跳转。

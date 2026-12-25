@@ -69,24 +69,12 @@
     <!-- 关于页 -->
     <string name="about_entry">关于与许可 ›</string>
     <string name="about_title">关于</string>
-    <string name="about_row_subtitle">版本、开源鸣谢与许可</string>
+    <string name="about_row_subtitle">软件信息与开源鸣谢</string>
+    <string name="about_info"><![CDATA[<b>作者</b>：略懂的大龙猫<br/><b>开源地址</b>：<a href="https://github.com/94486/HYMVP">https://github.com/94486/HYMVP</a><br/><b>开源协议</b>：<a href="https://github.com/94486/HYMVP/blob/main/LICENSE">MITNC-1.0（MIT + NO CLAUDE）</a>]]></string>
     <string name="about_attributions_title">开源鸣谢</string>
     <string name="about_attr_models_title">模型</string>
     <string name="about_attr_engines_title">推理引擎与运行库</string>
     <string name="about_attr_components_title">开源组件</string>
-    <string name="about_attr_footnote">各组件版权归原作者所有；完整许可文本见对应项目仓库。</string>
-    <string name="about_voxnexus_title">VoxNexus 模型许可</string>
-    <string name="about_voxnexus_powered">Powered by VoxNexus</string>
-    <string name="about_voxnexus_summary">本应用使用 VoxNexus-MT-0.6B 离线翻译模型，依据 VoxNexus MT Community License 1.0 授权；模型衍生自 T5Gemma 2，同时受 Gemma Terms of Use 约束。</string>
-    <string name="about_voxnexus_requirements_title">商业使用要求</string>
-    <string name="about_voxnexus_req_1">• 免费商业使用仅限组织及其关联方最近一个财年总营收（所有来源，按财年平均汇率折算美元）不超过 100 万美元（USD 1,000,000）。</string>
-    <string name="about_voxnexus_req_2">• 首次商业使用前，须在 voxnexus.ai/community-license/register 或 Hugging Face 模型仓库的申请表单完成注册，并声明年营收在门槛内。</string>
-    <string name="about_voxnexus_req_3">• 年营收超过 100 万美元须在知悉后 30 天内通知 VoxNexus 并取得 Enterprise License（partner@voxnexus.ai）；过渡期内可继续原有商业使用 90 天。</string>
-    <string name="about_voxnexus_req_4">• 分发模型（含随产品分发）时须附带本许可协议与 Gemma Terms 副本、保留 VoxNexus NOTICE，并告知商业用户上述营收门槛与注册要求。</string>
-    <string name="about_voxnexus_req_5">• 非商业个人、学术、研究及评估用途无需注册；但商业使用须按许可要求展示 “Powered by VoxNexus”。</string>
-    <string name="about_voxnexus_register">许可注册</string>
-    <string name="about_voxnexus_gemma">Gemma 条款</string>
-    <string name="about_voxnexus_footnote">VoxNexus 是 CYBERNEXUS TECHNOLOGY PTE. LTD. 的商标。完整条款见 VoxNexus MT Community License 1.0 与 Gemma Terms of Use。</string>
 
     <!-- 无障碍描述 -->
     <string name="cd_back">返回</string>

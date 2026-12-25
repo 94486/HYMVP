@@ -6,7 +6,7 @@
 - 测试媒体：`english_test.wav`（15.011 s 英文语音，VoxNexus-MT-0.6B 译成简体中文）、`hymvp_zh_test.mp4`（16.36 s 中文语音，Hy-MT3-1.8B Hexagon 译成英语）
 - 说明：0.2.x–0.3.3 数据为 TB710FU 真机实测；0.3.4 额外补充天玑 测试机 真机验证（见 1.1）。
 
-**导航**：§1 按版本由旧到新记录 0.3.0–0.6.3 的逐版验证（最新见 [1.22](#122-063-关于页真机视觉验证2026-12-25)）；§2 性能基线；§3 故障注入与自愈；§5 HTP 冲突防护；§6 未覆盖项与下轮建议；§7 原始日志。
+**导航**：§1 按版本由旧到新记录 0.3.0–0.6.4 的逐版验证（最新见 [1.23](#123-064-关于页改版与软件信息展示2026-12-25)）；§2 性能基线；§3 故障注入与自愈；§5 HTP 冲突防护；§6 未覆盖项与下轮建议；§7 原始日志。
 
 ## 1. 0.3.0–0.3.3 内置模型与首启准备实测
 
@@ -346,6 +346,15 @@
 - Vox 天玑版：应用信息卡显示“VoxTrans 字幕播放器 / 版本 0.6.3 · 35 · 天玑版”；「VoxNexus 模型许可」卡片显著展示 **Powered by VoxNexus**，5 条商业使用要求逐条清晰分行、无截断，提供“许可注册 / Gemma 条款”两个按钮与商标脚注；「开源鸣谢」中 VoxNexus-MT-0.6B 指向上方卡片，运行库组含 VoxNexus 推理引擎，组件组不含 OpenSSL，与 flavor 差异一致。
 - 视觉结论：深色卡片层级、分组小标题、行距与链接配色可读性良好；长清单单屏可滚动、无重叠或溢出。本地截图存于 `screenshots/about_hy_top.png`、`about_hy_credits.png`、`about_vox_license.png`、`about_vox_credits.png`（不入库）。
 - 仍未覆盖：鸣谢/VoxNexus 外链的实际浏览器跳转、设置页入口与文案、SMB/Jellyfin 浏览页与对话框文案待补测。
+
+## 1.23 0.6.4 关于页改版与软件信息展示（2026-12-25）
+
+- 改版口径：关于页收敛为两张卡片。① 软件信息：软件名称、版本、作者（略懂的大龙猫）、开源地址 `https://github.com/94486/HYMVP`、项目开源协议（三个 flavor 统一 `MITNC-1.0`，附 LICENSE 链接）；② 开源鸣谢：用到的其它相关开源项目统一只在此展现，按「模型 / 推理引擎与运行库 / 开源组件」三类，每条仅列模块名称与开源许可协议（VoxNexus-MT-0.6B 与 VoxNexus 引擎同样只在鸣谢中列名称与许可协议）。
+- 移除内容：独立 `aboutVoxNexusCard`（Powered by VoxNexus、5 条商业要求、注册/Gemma 按钮与商标脚注）、鸣谢脚注与重复的作者页脚；清理 `about_voxnexus_*`、`about_attr_footnote` 字符串及 `MainActivity` 中 VoxNexus 卡片绑定与 `openExternalUrl`；新增 `aboutInfo` 由 `bindAttribution` 渲染。VoxNexus 商业义务与署名细节保留在 §7.5 与随附材料说明中。
+- 文档同步：README「App 内『关于』页的展示」、`docs/DEVELOPMENT.md` §7.1/§7.3/§8.3/§8.4、`docs/MODELS_AND_MEMORY.md` 适用版本与 APK 体积。
+- 构建：三 flavor 单元测试 80/80 通过；16 KB 对齐与 debug keystore 签名通过；`aapt dump badging` 三版均 versionCode 36 / 0.6.4。HY `110,571,105 B` SHA256 `D6A6E893C6234B26DFDF555EF7174B60202F236A0F0FD06B2F9C35253D59E2D2`；Vox 骁龙版 `157,461,586 B` `D0D4CCD3BA82AE206ED105AD94F3E7A49885ACE0D3B712C553FC77B7DFEE6646`；Vox 天玑版 `67,660,498 B` `117513BC6B4C0AFB9691560705BB7EC5D5D50AE6FC7DD479028DD863BAA142B2`。
+- 静态校验：129 个字符串键、布局 7 文件 `@string` 引用零缺失、零硬编码中文、无旧 VoxNexus 卡片代码残留。
+- 设备：三包均已推送 TB710FU `/sdcard/Download`，设备端 SHA256 与本地完全一致；已安装 HY 与 Vox 天玑版 0.6.4。设备随后重新锁屏，新版关于页真机截图与外链跳转待解锁补测（0.6.3 视觉验证见 1.22）。
 
 ## 2. 正常路径性能基线（0.2.7–0.2.8 真机实测）
 

@@ -21,8 +21,8 @@ android {
         hymt {
             dimension "engine"
             applicationId "com.hymvp.player"
-            versionCode 35
-            versionName "0.6.3"
+            versionCode 36
+            versionName "0.6.4"
             buildConfigField "String", "MT_ENGINE", "\"hymt\""
             buildConfigField "String", "MT_MODEL_FILE", "\"Hy-MT3-1.8B-Q4_K_M.gguf\""
             buildConfigField "String", "MT_DISPLAY_NAME", "\"Hy-MT3-1.8B Q4_K_M\""
@@ -34,8 +34,8 @@ android {
         voxnexus {
             dimension "engine"
             applicationId "com.hymvp.vox"
-            versionCode 35
-            versionName "0.6.3"
+            versionCode 36
+            versionName "0.6.4"
             buildConfigField "String", "MT_ENGINE", "\"voxnexus\""
             buildConfigField "String", "MT_MODEL_FILE", "\"VoxNexus-MT-0.6B-Q4_0.gguf\""
             buildConfigField "String", "MT_DISPLAY_NAME", "\"VoxNexus-MT-0.6B Q4_0\""
@@ -47,8 +47,8 @@ android {
         voxdim {
             dimension "engine"
             applicationId "com.hymvp.vox"
-            versionCode 35
-            versionName "0.6.3"
+            versionCode 36
+            versionName "0.6.4"
             buildConfigField "String", "MT_ENGINE", "\"voxnexus\""
             buildConfigField "String", "MT_MODEL_FILE", "\"VoxNexus-MT-0.6B-Q4_0.gguf\""
             buildConfigField "String", "MT_DISPLAY_NAME", "\"VoxNexus-MT-0.6B Q4_0\""

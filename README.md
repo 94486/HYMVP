@@ -71,6 +71,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-model-packs.
 
 ### App 内「关于」页的展示
 
-- **VoxNexus 卡片**（仅 VoxTrans 骁龙 / 天玑版）：显著展示 **Powered by VoxNexus**、VoxNexus MT Community License 1.0 的商业使用要求（免费商用营收不超过 100 万美元、首次商用前注册、超出需 Enterprise License、分发须附 Gemma Terms），并提供许可注册与 Gemma 条款入口。HY 版不涉及 VoxNexus 模型，不显示该卡片。
-- **开源鸣谢**：按「模型 / 推理引擎与运行库 / 开源组件」三类列出全部开源项目——SenseVoiceSmall、Parakeet、Hy-MT3、CAM++、VoxNexus-MT-0.6B 卡片指引；sherpa-onnx、llama.cpp/ggml、ONNX Runtime、transcribe.cpp、VoxNexus 引擎、OpenSSL、LLVM libc++；AndroidX、Media3、Kotlin/coroutines、Guava、SLF4J、Bouncy Castle、jcifs-ng。只列名称、作者/组织、许可与链接，不放许可全文。
-- **随附材料**：完整许可文本、第三方声明与专有组件（Qualcomm QNN）说明见 [开发文档 §7](docs/DEVELOPMENT.md#7-开源合规与内容展示)。
+- **软件信息**：软件名称、版本、作者（略懂的大龙猫）、开源地址（https://github.com/94486/HYMVP）与项目开源协议（统一为 MITNC-1.0）。
+- **开源鸣谢**：用到的其它相关开源项目统一只在这里展现，按「模型 / 推理引擎与运行库 / 开源组件」三类列出引入模块的名称与开源许可协议（含 VoxNexus-MT-0.6B 及其 VoxNexus MT Community License 1.0），不放许可全文与商业条款长说明。
+- **随附材料**：完整许可文本、署名细节、第三方声明与专有组件（Qualcomm QNN）说明见 [开发文档 §7](docs/DEVELOPMENT.md#7-开源合规与内容展示)。

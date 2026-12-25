@@ -1440,7 +1440,7 @@
                 android:paddingRight="@dimen/page_pad_h"
                 android:paddingBottom="@dimen/page_pad_bottom">
 
-                <!-- App identity -->
+                <!-- 软件信息：名称、版本、作者、开源地址与开源协议 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -1474,159 +1474,16 @@
                         android:textSize="12sp" />
 
                     <TextView
+                        android:id="@+id/aboutInfo"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:gravity="center"
-                        android:lineSpacingExtra="2dp"
-                        android:text="@string/home_subtitle"
+                        android:layout_marginTop="14dp"
+                        android:lineSpacingExtra="4dp"
                         android:textColor="@color/text_dim"
-                        android:textSize="12sp" />
-                </LinearLayout>
-
-                <!-- VoxNexus model license: shown in Vox flavors only -->
-                <LinearLayout
-                    android:id="@+id/aboutVoxNexusCard"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:background="@drawable/bg_card"
-                    android:orientation="vertical"
-                    android:padding="18dp"
-                    android:visibility="gone">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <ImageView
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
-                            android:contentDescription="@null"
-                            android:src="@drawable/ic_lock_24"
-                            android:tint="@color/accent" />
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:layout_weight="1"
-                            android:text="@string/about_voxnexus_title"
-                            android:textColor="@color/text"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:letterSpacing="0.03"
-                        android:text="@string/about_voxnexus_powered"
-                        android:textColor="@color/accent"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:lineSpacingExtra="3dp"
-                        android:text="@string/about_voxnexus_summary"
-                        android:textColor="@color/text"
                         android:textSize="12.5sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:letterSpacing="0.04"
-                        android:text="@string/about_voxnexus_requirements_title"
-                        android:textColor="@color/accent"
-                        android:textSize="12.5sp"
-                        android:textStyle="bold" />
-
-                    <!-- 每条要求独立成段，避免长文本挤成一整块 -->
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:lineSpacingExtra="3dp"
-                        android:text="@string/about_voxnexus_req_1"
-                        android:textColor="@color/text_dim"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:lineSpacingExtra="3dp"
-                        android:text="@string/about_voxnexus_req_2"
-                        android:textColor="@color/text_dim"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:lineSpacingExtra="3dp"
-                        android:text="@string/about_voxnexus_req_3"
-                        android:textColor="@color/text_dim"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:lineSpacingExtra="3dp"
-                        android:text="@string/about_voxnexus_req_4"
-                        android:textColor="@color/text_dim"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:lineSpacingExtra="3dp"
-                        android:text="@string/about_voxnexus_req_5"
-                        android:textColor="@color/text_dim"
-                        android:textSize="12sp" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/btnVoxRegister"
-                            style="@style/PillButton"
-                            android:layout_height="36dp"
-                            android:text="@string/about_voxnexus_register"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:id="@+id/btnVoxGemma"
-                            style="@style/PillButton"
-                            android:layout_height="36dp"
-                            android:layout_marginStart="8dp"
-                            android:text="@string/about_voxnexus_gemma"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:lineSpacingExtra="3dp"
-                        android:text="@string/about_voxnexus_footnote"
-                        android:textColor="@color/text_dim"
-                        android:textSize="11sp" />
                 </LinearLayout>
 
-                <!-- 开源鸣谢：只列名称、许可与链接；分组展示，完整许可文本随发布材料提供 -->
+                <!-- 开源鸣谢：仅列引入模块的名称与开源许可协议 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -1716,27 +1573,8 @@
                         android:textColor="@color/text_dim"
                         android:textSize="12sp" />
 
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:lineSpacingExtra="2dp"
-                        android:text="@string/about_attr_footnote"
-                        android:textColor="@color/text_dim"
-                        android:textSize="11sp" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/aboutAuthor"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:gravity="center"
-                    android:letterSpacing="0.05"
-                    android:text="@string/author_signature"
-                    android:textColor="@color/accent"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
             </LinearLayout>
         </ScrollView>
     </LinearLayout>

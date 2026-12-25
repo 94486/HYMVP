@@ -172,12 +172,10 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
     private lateinit var aboutRoot: View
     private lateinit var btnAboutBack: View
     private lateinit var aboutVersion: TextView
-    private lateinit var aboutVoxNexusCard: View
+    private lateinit var aboutInfo: TextView
     private lateinit var aboutAttrModels: TextView
     private lateinit var aboutAttrEngines: TextView
     private lateinit var aboutAttrComponents: TextView
-    private lateinit var btnVoxRegister: View
-    private lateinit var btnVoxGemma: View
 
     private lateinit var captionHud: LinearLayout
     private lateinit var captionTranslation: TextView
@@ -673,18 +671,16 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         btnAboutBack = findViewById(R.id.btnAboutBack)
         aboutVersion = findViewById(R.id.aboutVersion)
         aboutVersion.text = versionLine()
-        aboutVoxNexusCard = findViewById(R.id.aboutVoxNexusCard)
-        // VoxNexus 商业许可要求仅适用于 VoxTrans（voxnexus / voxdim），HY 版不展示。
-        aboutVoxNexusCard.visibility = if (BuildConfig.MT_ENGINE == "voxnexus") View.VISIBLE else View.GONE
-        // 开源鸣谢按「模型 / 推理引擎与运行库 / 开源组件」分组渲染，文案按 flavor 私有。
+        // 软件信息展示作者、开源地址与项目开源协议（MITNC-1.0）。
+        aboutInfo = findViewById(R.id.aboutInfo)
+        bindAttribution(aboutInfo, R.string.about_info)
+        // 开源鸣谢按「模型 / 推理引擎与运行库 / 开源组件」分组渲染，只列名称与许可协议，文案按 flavor 私有。
         aboutAttrModels = findViewById(R.id.aboutAttrModels)
         aboutAttrEngines = findViewById(R.id.aboutAttrEngines)
         aboutAttrComponents = findViewById(R.id.aboutAttrComponents)
         bindAttribution(aboutAttrModels, R.string.about_attr_models)
         bindAttribution(aboutAttrEngines, R.string.about_attr_engines)
         bindAttribution(aboutAttrComponents, R.string.about_attr_components)
-        btnVoxRegister = findViewById(R.id.btnVoxRegister)
-        btnVoxGemma = findViewById(R.id.btnVoxGemma)
         btnSettings = findViewById(R.id.btnSettings)
         btnSettingsBack = findViewById(R.id.btnSettingsBack)
         btnPlayerSettings = findViewById(R.id.btnPlayerSettings)
@@ -817,7 +813,7 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
         if (BuildConfig.VARIANT_LABEL.isNotBlank()) append(" · ${BuildConfig.VARIANT_LABEL}")
     }
 
-    /** 渲染一段鸣谢 HTML（名称、许可与链接），并让链接可直接点击。 */
+    /** 渲染软件信息或鸣谢 HTML（名称、许可协议与链接），并让链接可直接点击。 */
     private fun bindAttribution(view: TextView, stringRes: Int) {
         view.text = HtmlCompat.fromHtml(getString(stringRes), HtmlCompat.FROM_HTML_MODE_LEGACY)
         view.movementMethod = LinkMovementMethod.getInstance()
@@ -826,16 +822,6 @@ class MainActivity : Activity(), CaptionUiListener, Player.Listener {
 
     private fun setupAbout() {
         btnAboutBack.setOnClickListener { closeAbout() }
-        btnVoxRegister.setOnClickListener { openExternalUrl("https://voxnexus.ai/community-license/register") }
-        btnVoxGemma.setOnClickListener { openExternalUrl("https://gemma.ai/resources/terms") }
-    }
-
-    private fun openExternalUrl(url: String) {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (_: Throwable) {
-            Toast.makeText(this, "无法打开链接：$url", Toast.LENGTH_SHORT).show()
-        }
     }
 
     private fun openAbout() {
