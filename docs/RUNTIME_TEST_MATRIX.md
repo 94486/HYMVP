@@ -6,7 +6,7 @@
 - 测试媒体：`english_test.wav`（15.011 s 英文语音，VoxNexus-MT-0.6B 译成简体中文）、`hymvp_zh_test.mp4`（16.36 s 中文语音，Hy-MT3-1.8B Hexagon 译成英语）
 - 说明：0.2.x–0.3.3 数据为 TB710FU 真机实测；0.3.4 额外补充天玑 测试机 真机验证（见 1.1）。
 
-**导航**：§1 按版本由旧到新记录 0.3.0–0.6.4 的逐版验证（最新见 [1.23](#123-064-关于页改版与软件信息展示2026-12-25)）；§2 性能基线；§3 故障注入与自愈；§5 HTP 冲突防护；§6 未覆盖项与下轮建议；§7 原始日志。
+**导航**：§1 按版本由旧到新记录 0.3.0–0.6.4 的逐版验证（最新见 [1.24](#124-064-天玑设备推送安装与新版关于页真机验证2026-12-25)）；§2 性能基线；§3 故障注入与自愈；§5 HTP 冲突防护；§6 未覆盖项与下轮建议；§7 原始日志。
 
 ## 1. 0.3.0–0.3.3 内置模型与首启准备实测
 
@@ -354,7 +354,15 @@
 - 文档同步：README「App 内『关于』页的展示」、`docs/DEVELOPMENT.md` §7.1/§7.3/§8.3/§8.4、`docs/MODELS_AND_MEMORY.md` 适用版本与 APK 体积。
 - 构建：三 flavor 单元测试 80/80 通过；16 KB 对齐与 debug keystore 签名通过；`aapt dump badging` 三版均 versionCode 36 / 0.6.4。HY `110,571,105 B` SHA256 `D6A6E893C6234B26DFDF555EF7174B60202F236A0F0FD06B2F9C35253D59E2D2`；Vox 骁龙版 `157,461,586 B` `D0D4CCD3BA82AE206ED105AD94F3E7A49885ACE0D3B712C553FC77B7DFEE6646`；Vox 天玑版 `67,660,498 B` `117513BC6B4C0AFB9691560705BB7EC5D5D50AE6FC7DD479028DD863BAA142B2`。
 - 静态校验：129 个字符串键、布局 7 文件 `@string` 引用零缺失、零硬编码中文、无旧 VoxNexus 卡片代码残留。
-- 设备：三包均已推送 TB710FU `/sdcard/Download`，设备端 SHA256 与本地完全一致；已安装 HY 与 Vox 天玑版 0.6.4。设备随后重新锁屏，新版关于页真机截图与外链跳转待解锁补测（0.6.3 视觉验证见 1.22）。
+- 设备：三包均已推送 TB710FU `/sdcard/Download`，设备端 SHA256 与本地完全一致；已安装 HY 与 Vox 天玑版 0.6.4。新版关于页真机补测见 1.24。
+
+## 1.24 0.6.4 天玑设备推送安装与新版关于页真机验证（2026-12-25）
+
+- 设备与推送：新增天玑设备 `USOV5TNZ8XUW6DJR`（25060RK16C，`ro.hardware=mt6991`），此前 `com.hymvp.vox` / `com.hymvp.player` 均为 0.5.9（versionCode 31）；TB710FU（`HA28X1GF`，qcom）上 `com.hymvp.vox` 仍为 0.6.3。将 `VoxTransPlayer-0.6.4-dimensity-debug.apk`（67,660,498 B，SHA256 `117513BC…42B2`）推送到两台设备 `/sdcard/Download`，设备端哈希与本地一致；`adb install -r` 覆盖安装成功，两台设备 `com.hymvp.vox` 均升至 versionCode 36 / 0.6.4。
+- 设置页入口（新设备实测）：首页右上角设置齿轮进入设置页，滚动到底部可见「关于 / 软件信息与开源鸣谢」入口，点击可打开新版关于页；底部另显示“由 略懂的大龙猫 制作 · MITNC · 本地大模型驱动”与模型包导入提示。
+- 新版关于页视觉验证（25060RK16C 横屏 2772×1280）：① 软件信息卡居中显示图标、软件名称「VoxTrans 字幕播放器」、版本「0.6.4 · 36 · 天玑版」、作者「略懂的大龙猫」、开源地址 `https://github.com/94486/HYMVP` 与开源协议 `MITNC-1.0 (MIT + NO CLAUDE)`，两项均为强调色下划线链接；② 开源鸣谢卡按「模型 / 推理引擎与运行库 / 开源组件」三组展示，每条仅列名称与许可协议——模型组含 SenseVoiceSmall（FunASR Model License v1.1）、Parakeet TDT 0.6B v3（CC BY 4.0）、VoxNexus-MT-0.6B（VoxNexus MT Community License 1.0）与 3D-Speaker CAM++（Apache-2.0）；引擎组含 sherpa-onnx、llama.cpp / ggml、ONNX Runtime、transcribe.cpp、VoxNexus 推理引擎、LLVM libc++；组件组含 AndroidX / Jetpack、Android Media3 (ExoPlayer)、Kotlin 标准库、kotlinx.coroutines、JetBrains Annotations、Guava、SLF4J、Bouncy Castle、jcifs-ng。无独立 VoxNexus 许可卡片，长列表可滚动、无重叠或截断。
+- 截图存于 `screenshots/about_064_voxdim_info.png`、`about_064_voxdim_credits_top.png`、`about_064_voxdim_credits_bottom.png`（不入库）。
+- 仍未覆盖：鸣谢与开源协议链接的实际浏览器跳转、SMB/Jellyfin 浏览页与对话框文案、天玑设备离线推理实测。
 
 ## 2. 正常路径性能基线（0.2.7–0.2.8 真机实测）
 
